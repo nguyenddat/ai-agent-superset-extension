@@ -153,6 +153,8 @@ about 2.3 GB from Hugging Face; subsequent requests reuse a model per process. C
 cache volume across Superset and Celery containers. CPU concurrency is bounded by `LOCAL_EMBEDDING_THREADS=2` and
 `LOCAL_EMBEDDING_BATCH_SIZE=2`; tokenization is limited to 2048 tokens. Revision, pooling and token length determine
 the collection fingerprint, so changing them cannot mix incompatible vectors. OpenRouter does not load the local model.
+Celery defaults to one worker process (`SUPERSET_WORKER_CONCURRENCY=1`) so ingestion does not duplicate the local
+model across multiple workers. Increase it only when the host has enough RAM for additional model instances.
 
 After updating dependencies, rebuild the Superset image (including `superset-worker`), bundle and deploy the
 extension, then recreate the Superset containers to load the updated `.env`. A container restart alone does not

@@ -86,6 +86,7 @@ Superset is at `http://localhost:8089` (`SUPERSET_PORT`), admin `admin`/`admin` 
 - `superset`: gunicorn, one `gthread` worker with 16 threads.
 - `superset-worker`: Celery; runs the Text2SQL ingestion task `text_to_bi.text2sql.process_ingestion_job`
   (`superset_config.py` adds `modules.text2sql.worker` to the Celery imports). `redis` is its broker.
+  `SUPERSET_WORKER_CONCURRENCY` defaults to 1 to avoid duplicating the local embedding model in worker processes.
 - `superset-init`: `superset db upgrade`, `superset init`, then the bootstrap scripts.
 - `superset-db` (Superset metadata, which also holds the extension's `text_to_bi` schema) and `warehouse-db`
   (`data_wh`, host port 5433), both on persistent volumes.
