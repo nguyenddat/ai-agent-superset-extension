@@ -6,9 +6,9 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from langchain_core.language_models import BaseChatModel
-from openai import OpenAIError
 from sqlalchemy.orm import Session
 
+from text_to_bi.superset_text_to_bi.agent_package.model_errors import ChatModelError
 from text_to_bi.superset_text_to_bi.agent_package.prompts.prompt_text2sql_agent import text2sql_agent_prompt
 from text_to_bi.superset_text_to_bi.agent_package.tool_agent import (
     ToolAgentResume,
@@ -200,7 +200,7 @@ class AgentRun:
                 text2sql_agent_prompt, context, toolkit.tools(), config.text2sql_agent_max_steps, self.model,
                 resume=ToolAgentResume(pending.pause, reply) if pending is not None else None, **streams,
             )
-        except OpenAIError as error:
+        except ChatModelError as error:
             logger.warning("Agent lỗi ở câu %s: %s", item.position, type(error).__name__)
             raise Text2SqlAgentUnavailable() from error
         if result.pause is not None:

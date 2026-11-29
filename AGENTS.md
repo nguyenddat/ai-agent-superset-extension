@@ -275,8 +275,16 @@ docs(handbook): describe the own-knowledge review flow
 
 Local settings and secrets live in one `.env` at the repository root, next to `docker-compose.yml`; `.env.example`
 lists its variables. Compose reads it to fill the `${...}` values in `docker-compose.yml` and loads it into
-`superset-init`, `superset` and `superset-worker`. The extension reads `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`,
-`OPENROUTER_MODEL`, `QDRANT_URL` and the `TEXT2SQL_*` variables through the `Settings` class in `core/config.py`
+`superset-init`, `superset` and `superset-worker`. The extension reads `CHAT_PROVIDER`, `ANTHROPIC_*`, `OPENROUTER_*`,
+`LOCAL_EMBEDDING_*`, `QDRANT_URL` and the `TEXT2SQL_*` variables through the `Settings` class in `core/config.py`
 (pydantic-settings); add a new shared variable there. Keep credentials and API keys out of commits, bundles and
 documentation. The Compose defaults are for local development; set real secrets in `.env` before exposing the stack,
 then recreate the containers with `docker compose up -d`.
+
+Chat providers are composed in `agent_package/chat_providers.py`; consumers use `BaseChatModel` and normalized
+`ChatModelError`, not SDK-specific types. Anthropic defaults to `claude-haiku-5-5`; do not send sampling parameters.
+Embedding services use the `EmbeddingModel` protocol. `CHAT_PROVIDER=anthropic` uses local
+`AITeamVN/Vietnamese_Embedding_v2` (ONNX, CPU, CLS pooling + L2 normalization, 1024 dimensions), while OpenRouter uses
+its own embedding API. Never fall back across providers. Local vectors use an isolated collection fingerprinted by
+model/revision/tokenization; synchronize that collection when switching profiles. The shared `embedding_models`
+volume caches model files; each process lazily loads one encoder and serializes inference to bound CPU/RAM use.

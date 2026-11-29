@@ -70,14 +70,14 @@ The API is mounted below `/extensions/text-to-bi/superset-text-to-bi/<resource>`
 - Docker Desktop with Docker Compose
 - [uv](https://docs.astral.sh/uv/) for the local Python 3.12 environment
 - Node.js and npm, used to build the frontend
-- An OpenRouter API key for the chat, embeddings and dictionary AutoFill
+- An Anthropic key for Haiku 5.5 with local Vietnamese embeddings, or one OpenRouter key for chat and embeddings
 
 ## Quick start
 
 From the repository root:
 
 ```sh
-cp .env.example .env          # then set OPENROUTER_API_KEY
+cp .env.example .env          # then set the API key for CHAT_PROVIDER (anthropic or openrouter)
 uv sync
 docker compose up --build -d
 uv run scripts/build.py
@@ -112,7 +112,7 @@ Set `SUPERSET_PORT` in `.env` to use another host port.
 | `airflow` | Loads weather data for Vietnamese cities from Open-Meteo every hour (DAG `weather_warehouse_ingest`) |
 
 `superset-init` creates the `Weather Warehouse` connection, registers every table in the warehouse `public` schema
-as a dataset, and builds the weather dashboard. Rerun `docker compose run --rm superset-init` after
+as a dataset, and builds the "Tổng quan thời tiết" dashboard. Rerun `docker compose run --rm superset-init` after
 the warehouse schema changes.
 
 From the host, the warehouse is reachable at:
@@ -131,18 +131,32 @@ at least `SUPERSET_SECRET_KEY`, `SUPERSET_ADMIN_PASSWORD`, `SUPERSET_DB_PASSWORD
 
 Recreate the containers with `docker compose up -d` after changing `.env`. Never commit API keys, passwords or `.env`.
 
-## AI chat: OpenRouter and the Qdrant index
+## AI chat: Anthropic and the Qdrant index
 
 The chat (Hỏi dữ liệu) needs two things:
 
-1. `OPENROUTER_API_KEY` in `.env`. `OPENROUTER_MODEL`, `OPENROUTER_BASE_URL` and the `TEXT2SQL_EMBEDDING_*` variables
-   are optional.
-2. A Qdrant index for the database being asked about (collection `text2sql_semantics_v1` by default). Build or rebuild
+1. One provider profile in `.env`: `CHAT_PROVIDER=anthropic` uses `ANTHROPIC_API_KEY` and Haiku 5.5 for chat/AutoFill,
+   plus `AITeamVN/Vietnamese_Embedding_v2` locally on CPU (1024 dimensions). It never calls OpenRouter.
+   `CHAT_PROVIDER=openrouter` uses only `OPENROUTER_API_KEY` for chat and embeddings; an unset provider also defaults
+   to OpenRouter for existing deployments. There is no automatic fallback between providers.
+2. A Qdrant index for the database being asked about. OpenRouter keeps `TEXT2SQL_COLLECTION` (default
+   `text2sql_semantics_v1`); local embeddings use `<TEXT2SQL_COLLECTION>_local_<fingerprint>` to isolate their vector
+   space. Switching profiles requires indexing the database in the selected collection. Build or rebuild
    it as an admin with `POST /extensions/text-to-bi/superset-text-to-bi/text2sql/ingestion/sync` and the body
    `{"database_id": <id>}`. There is no UI for this yet. After that, changes to dictionary, metric, glossary, rule and
    own-knowledge records queue index jobs that `superset-worker` processes.
 
 Answers stream as Server-Sent Events from `POST .../text2sql/chat/stream`.
+
+Local embeddings use the model's published ONNX weights with CLS pooling and L2 normalization. First use downloads
+about 2.3 GB from Hugging Face; subsequent requests reuse a model per process. Compose shares the `embedding_models`
+cache volume across Superset and Celery containers. CPU concurrency is bounded by `LOCAL_EMBEDDING_THREADS=2` and
+`LOCAL_EMBEDDING_BATCH_SIZE=2`; tokenization is limited to 2048 tokens. Revision, pooling and token length determine
+the collection fingerprint, so changing them cannot mix incompatible vectors. OpenRouter does not load the local model.
+
+After updating dependencies, rebuild the Superset image (including `superset-worker`), bundle and deploy the
+extension, then recreate the Superset containers to load the updated `.env`. A container restart alone does not
+reload its environment file. See the development scripts below for checks and deployment.
 
 ## Daily development loop
 

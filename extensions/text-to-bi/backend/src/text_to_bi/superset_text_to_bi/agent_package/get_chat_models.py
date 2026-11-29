@@ -2,32 +2,25 @@ import json
 from functools import lru_cache
 from typing import Any, TypeVar
 
+from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
 
 from text_to_bi.superset_text_to_bi.core.config import settings
 
+from .chat_providers import create_chat_model, get_chat_provider
+
 Output = TypeVar("Output", bound=BaseModel)
 
 
-# Raises RuntimeError while OPENROUTER_API_KEY is unset; lru_cache keeps no failed result, so setting the key and
-# restarting Superset is enough.
+# Failed configuration is not cached; each process shares one successfully constructed model.
 @lru_cache(maxsize=1)
-def get_chat_model() -> ChatOpenAI:
-    return ChatOpenAI(
-        model=settings.OPENROUTER_MODEL,
-        temperature=0.0,
-        max_tokens=4096,
-        timeout=60,
-        max_retries=2,
-        api_key=settings.require_openrouter_api_key(),
-        base_url=settings.OPENROUTER_BASE_URL,
-    )
+def get_chat_model() -> BaseChatModel:
+    return create_chat_model(settings)
 
 
 def structured_model(schema: type[Output]) -> Any:
-    return get_chat_model().with_structured_output(schema, method="function_calling")
+    return get_chat_model().with_structured_output(schema, method=get_chat_provider(settings).structured_output_method)
 
 
 def build_messages(prompt: str, context: dict[str, Any]) -> list[SystemMessage | HumanMessage]:

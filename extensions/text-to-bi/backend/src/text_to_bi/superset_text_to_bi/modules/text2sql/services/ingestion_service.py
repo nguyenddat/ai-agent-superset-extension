@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
-from text_to_bi.superset_text_to_bi.agent_package.get_embedding_models import OpenRouterEmbedding
+from text_to_bi.superset_text_to_bi.agent_package.get_embedding_models import EmbeddingModel
 from text_to_bi.superset_text_to_bi.modules.data_dictionary.models import SupersetDatabase
 
 from ..repositories.qdrant_repository import QdrantRepository
@@ -27,7 +27,7 @@ class SyncResult:
 
 
 class IngestionService:
-    def __init__(self, session: Session, index: QdrantRepository, embedding: OpenRouterEmbedding) -> None:
+    def __init__(self, session: Session, index: QdrantRepository, embedding: EmbeddingModel) -> None:
         self.session = session
         self.index = index
         self.embedding = embedding

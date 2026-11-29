@@ -13,7 +13,7 @@ class DataDictionaryValidationError(ValidationError):
 
 class DictionaryAutofillUnavailableError(ServiceUnavailableError):
     code = "dictionary_autofill_unavailable"
-    message = "Tự động điền chưa sẵn sàng: chưa cấu hình OPENROUTER_API_KEY."
+    message = "Tự động điền chưa sẵn sàng: chưa cấu hình dịch vụ mô hình ngôn ngữ."
 
 
 class DictionaryAutofillInProgressError(ConflictError):

@@ -62,8 +62,10 @@ Cột được định danh bằng `(dataset_id, column_name)`, không bằng `t
 
 ## Tự động điền
 
-`services/autofill_service.py` gọi mô hình ngôn ngữ (cấu hình `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`,
-`OPENROUTER_MODEL` trong `core/config.py`) qua `services/dictionary_suggester.py`. Cột được gửi theo lô 8 cột, tối đa
+`services/autofill_service.py` gọi mô hình ngôn ngữ qua `services/dictionary_suggester.py`. `CHAT_PROVIDER` trong
+`core/config.py` chọn Anthropic (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, mặc định `claude-haiku-5-5`) hoặc OpenRouter
+(`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`). Structured output được chọn tại adapter, service không phụ thuộc SDK.
+Cột được gửi theo lô 8 cột, tối đa
 300 cột mỗi dataset. Gợi ý chỉ điền chỗ còn trống: tên hiển thị còn bằng tên cột hoặc trống, mô tả, thuật ngữ, đơn vị
 chưa có; dòng mới ưu tiên tên và mô tả Superset đã có. Sau các cột, mô hình gợi ý tên, mô tả, grain của bảng và cột
 `created_at` nếu bảng chưa có. Mỗi lô được commit trước khi gửi sự kiện SSE. `services/autofill_lock.py` giữ advisory

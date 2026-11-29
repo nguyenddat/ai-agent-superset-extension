@@ -8,12 +8,12 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from langchain_core.exceptions import OutputParserException
-from openai import OpenAIError
 from sqlalchemy.orm import Session
 
 from text_to_bi.superset_text_to_bi.agent_package.get_chat_completion import get_chat_completion
 from text_to_bi.superset_text_to_bi.agent_package.get_chat_text import get_chat_text
-from text_to_bi.superset_text_to_bi.agent_package.get_embedding_models import OpenRouterEmbedding
+from text_to_bi.superset_text_to_bi.agent_package.get_embedding_models import EmbeddingModel
+from text_to_bi.superset_text_to_bi.agent_package.model_errors import ChatModelError
 from text_to_bi.superset_text_to_bi.agent_package.prompts.prompt_synthesize import synthesize_prompt
 from text_to_bi.superset_text_to_bi.common.base_exceptions import AppError
 from text_to_bi.superset_text_to_bi.common.utils.thread_session import release_thread_session
@@ -216,7 +216,7 @@ def execution_stages(depends_on: Sequence[Sequence[int]]) -> list[list[int]]:
 
 class ChatService:
     def __init__(
-        self, session: Session, index: QdrantRepository, embedding: OpenRouterEmbedding,
+        self, session: Session, index: QdrantRepository, embedding: EmbeddingModel,
         completion: Completion = get_chat_completion, agent: Text2SqlAgentService | None = None,
         conversations: ConversationService | None = None, checkpoints: ChatCheckpointRepository | None = None,
         text_completion: TextCompletion = get_chat_text,
@@ -507,7 +507,7 @@ class ChatService:
         }
         try:
             text = self.text_completion(synthesize_prompt, params, on_text)
-        except OpenAIError as error:
+        except ChatModelError as error:
             logger.warning("LLM task 'synthesize' lỗi: %s", type(error).__name__)
             raise Text2SqlAgentUnavailable() from error
         return text or EMPTY_ANSWER
@@ -515,6 +515,6 @@ class ChatService:
     def _complete(self, task: str, params: dict[str, Any]) -> dict[str, Any]:
         try:
             return self.completion(task, params)
-        except (OutputParserException, OpenAIError) as error:
+        except (OutputParserException, ChatModelError) as error:
             logger.warning("LLM task '%s' lỗi: %s", task, type(error).__name__)
             raise Text2SqlAgentUnavailable() from error

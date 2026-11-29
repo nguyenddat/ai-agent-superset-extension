@@ -22,6 +22,7 @@ from pydantic import ValidationError
 from pydantic_core import to_jsonable_python
 
 from .get_chat_models import build_messages, get_chat_model
+from .model_errors import translate_chat_errors
 
 logger = logging.getLogger(__name__)
 
@@ -208,6 +209,7 @@ def _build_graph() -> Any:
 tool_agent_graph = _build_graph()
 
 
+@translate_chat_errors
 def run_tool_agent(
     system_prompt: str, context: dict[str, Any], tools: Sequence[BaseTool], max_steps: int,
     model: BaseChatModel | None = None, resume: ToolAgentResume | None = None, on_tool: ToolCallback | None = None,

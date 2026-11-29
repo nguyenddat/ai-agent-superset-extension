@@ -223,7 +223,7 @@ def test_rejects_requests_before_streaming(env, orders, suggester):
     suggester.ready = False
     unavailable = autofill(env)
     assert unavailable.status == 503
-    assert "OPENROUTER_API_KEY" in unavailable.json["message"]
+    assert unavailable.json["code"] == "dictionary_autofill_unavailable"
     assert autofill(env, 99).status == 404
 
 

@@ -64,7 +64,9 @@ Lỗi kiểm tra body, database và quyền trả JSON `{code, message}` trướ
 
 ## Chỉ mục Qdrant và ingestion
 
-- Collection `TEXT2SQL_COLLECTION` (mặc định `text2sql_semantics_v1`) tại `QDRANT_URL`, vector `TEXT2SQL_EMBEDDING_DIMENSIONS` chiều từ `TEXT2SQL_EMBEDDING_MODEL` (gọi `OPENROUTER_BASE_URL/embeddings`).
+- **Đã triển khai:** `CHAT_PROVIDER` chọn cả chat và embedding. `openrouter` gọi `OPENROUTER_BASE_URL/embeddings` bằng `OPENROUTER_API_KEY`, model `TEXT2SQL_EMBEDDING_MODEL`, số chiều `TEXT2SQL_EMBEDDING_DIMENSIONS` và collection `TEXT2SQL_COLLECTION`. `anthropic` chỉ gọi Anthropic cho chat, còn embedding dùng `AITeamVN/Vietnamese_Embedding_v2` local trên CPU, 1024 chiều; không đọc key hoặc gọi embedding OpenRouter.
+- Local dùng bản ONNX tại revision đã pin, CLS pooling rồi L2 normalization, không thêm prefix query/passage. Tokenizer giới hạn 2048 token theo model card; batch mặc định 2. Lần đầu tải khoảng 2,3 GB từ Hugging Face; file được cache chung trong volume `embedding_models`, encoder dùng lại theo process. Lỗi local trả `embedding_unavailable`, không fallback API.
+- Collection local có dạng `<TEXT2SQL_COLLECTION>_local_<fingerprint>`; fingerprint gồm model, revision, CLS/L2 và giới hạn token. Vector OpenRouter cũ được giữ nguyên. Sau khi chuyển profile hoặc cấu hình không gian embedding, quản trị viên phải chạy ingestion sync cho collection mới trước khi chat.
 - `services/index_documents.py` dựng một điểm cho mỗi thực thể, ID là `uuid5("text2sql:<topic>:<entity_id>")`, payload gồm `topic`, `entity_id`, `database_id`, `dataset_id`, `text`, model embedding và `content_hash`:
 
 | Topic | Tài liệu |
@@ -88,8 +90,15 @@ Lỗi kiểm tra body, database và quyền trả JSON `{code, message}` trướ
 
 | Biến | Dùng cho |
 | --- | --- |
-| `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL` | Model chat (API tương thích OpenAI) và endpoint embedding |
-| `QDRANT_URL`, `TEXT2SQL_COLLECTION`, `TEXT2SQL_EMBEDDING_MODEL`, `TEXT2SQL_EMBEDDING_DIMENSIONS` | Chỉ mục Qdrant |
+| `CHAT_PROVIDER` | `anthropic` hoặc `openrouter`; nếu không khai báo giữ OpenRouter |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`, `ANTHROPIC_MODEL` | Chat Anthropic; mặc định model `claude-haiku-5-5` |
+| `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL` | Chat và embedding của profile OpenRouter; không đọc trong profile Anthropic |
+| `LOCAL_EMBEDDING_REVISION`, `LOCAL_EMBEDDING_MAX_LENGTH` | Revision model local và giới hạn token (2048); ảnh hưởng fingerprint collection |
+| `LOCAL_EMBEDDING_BATCH_SIZE`, `LOCAL_EMBEDDING_THREADS` | Batch và CPU threads local, mặc định đều bằng 2 |
+| `LOCAL_EMBEDDING_CACHE_DIR` | Thư mục cache Hugging Face; Compose dùng `/app/embedding_models` |
+| `CHAT_MAX_TOKENS`, `CHAT_TIMEOUT_SECONDS`, `CHAT_MAX_RETRIES` | Giới hạn output (8192, gồm thinking), timeout (60 giây), retry (2) |
+| `QDRANT_URL`, `TEXT2SQL_COLLECTION` | Qdrant và tên gốc collection; profile local tự thêm hậu tố |
+| `TEXT2SQL_EMBEDDING_MODEL`, `TEXT2SQL_EMBEDDING_DIMENSIONS` | Model và số chiều embedding chỉ áp dụng cho profile OpenRouter |
 | `TEXT2SQL_QUERY_MAX_ROWS` (200), `TEXT2SQL_AGENT_MAX_ROWS_TO_LLM` (50), `TEXT2SQL_AGENT_MAX_STEPS` (12) | Giới hạn truy vấn và agent |
 | `TEXT2SQL_TIMEZONE` (`Asia/Ho_Chi_Minh`) | Ngày "hôm nay" của agent |
 | `TEXT2SQL_CLARIFICATION_TTL_MINUTES` (1440) | Hạn của checkpoint hỏi lại |

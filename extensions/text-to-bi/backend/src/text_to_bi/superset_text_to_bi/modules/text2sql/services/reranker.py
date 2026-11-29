@@ -66,8 +66,10 @@ class JevReranker:
             raise ValueError(f"Loại đối tượng không hợp lệ: {subject}")
         if not passages:
             return []
-        if config.openrouter_api_key is None:
-            raise Text2SqlRerankUnavailable("Cần cấu hình OPENROUTER_API_KEY để xếp hạng lại.")
+        try:
+            config.require_openrouter_api_key()
+        except RuntimeError as error:
+            raise Text2SqlRerankUnavailable("Profile chưa sẵn sàng cho xếp hạng lại qua OpenRouter.") from error
         with ThreadPoolExecutor(max_workers=min(self.concurrency, len(passages))) as executor:
             return list(executor.map(lambda passage: self._score(question, passage, subject), passages))
 
@@ -82,8 +84,8 @@ class JevReranker:
         }
         try:
             response = self.client.post(
-                f"{config.openrouter_base_url.rstrip('/')}/systemone",
-                headers={"Authorization": f"Bearer {config.openrouter_api_key.get_secret_value()}"},
+                f"{config.OPENROUTER_BASE_URL.rstrip('/')}/systemone",
+                headers={"Authorization": f"Bearer {config.require_openrouter_api_key()}"},
                 json=body,
             )
             response.raise_for_status()

@@ -11,7 +11,8 @@ Mô tả extension `superset-text-to-bi` (`extensions/text-to-bi`, publisher `te
 Trình duyệt ── Superset (gunicorn, http://localhost:8089) ── superset-db (PostgreSQL: metadata Superset + schema text_to_bi)
                  │  nạp superset-text-to-bi-0.1.0.supx        ├─ warehouse-db (dữ liệu nghiệp vụ, truy vấn qua SQL Lab)
                  │                                             ├─ qdrant (chỉ mục ngữ nghĩa Text2SQL)
-                 │                                             └─ OpenRouter (mô hình chat, embedding)
+                 │                                             ├─ Anthropic + embedding ONNX local
+                 │                                             └─ hoặc OpenRouter (chat + embedding)
 superset-worker (Celery, broker redis) ── chạy job đồng bộ chỉ mục Qdrant
 ```
 
@@ -44,7 +45,9 @@ common/               ← nền tảng thuần: BaseModel, BaseRepository, excep
 | `modules/<x>` | mọi lớp trên; service, repository, model, exception, migration của module khác | routes của module khác |
 | `entrypoint.py` | mọi thứ | — |
 
-- `core/config.py`: lớp `Settings` (pydantic-settings) đọc biến môi trường: OpenRouter, Qdrant, giới hạn Text2SQL.
+- `core/config.py`: lớp `Settings` (pydantic-settings) đọc biến môi trường: provider chat, embedding, Qdrant,
+  giới hạn Text2SQL. `CHAT_PROVIDER` chọn cả profile: Anthropic dùng embedding local, OpenRouter dùng API embedding
+  OpenRouter. Mỗi profile chỉ gọi một nhà cung cấp API; không fallback chéo khi lỗi hoặc thiếu key.
 - `core/routing.py`: `API_CLASS_PERMISSION = "text_to_bi_api"`, mọi API dùng chung permission class này;
   `error_response` trả `{code, message}`.
 - `core/database.py`: `handle_errors`, `rollback_on_error`. `core/security.py`: `csrf_protected`.
@@ -147,15 +150,27 @@ backend còn hàm `ensure_tables()` nhưng không route nào gọi.
 - **Nguồn dữ liệu:** câu hỏi chạy trên một database Superset có engine PostgreSQL. SQL do agent viết qua
   `sql_guard.validate_select` (một câu `SELECT`) rồi chạy bằng SQL Lab của Superset (`superset_query.py`) với quyền
   của người hỏi; số dòng giới hạn bởi `TEXT2SQL_QUERY_MAX_ROWS`.
-- **Chỉ mục:** metadata (bảng, cột, metric, thuật ngữ, quy tắc, tri thức riêng) được embedding qua OpenRouter
-  (`TEXT2SQL_EMBEDDING_MODEL`) và lưu trong Qdrant, collection `TEXT2SQL_COLLECTION` (mặc định
-  `text2sql_semantics_v1`). `services/ingestion_triggers.py` nghe `after_flush` của SQLAlchemy, ghi job vào
+- **Chỉ mục:** metadata (bảng, cột, metric, thuật ngữ, quy tắc, tri thức riêng) được embedding theo profile và lưu trong
+  Qdrant. OpenRouter giữ collection `TEXT2SQL_COLLECTION` (mặc định `text2sql_semantics_v1`). Anthropic dùng
+  `AITeamVN/Vietnamese_Embedding_v2` local, vector 1024 chiều, collection có hậu tố `_local_<fingerprint>` theo model,
+  revision và giới hạn token; chuyển profile phải đồng bộ chỉ mục tương ứng. `services/ingestion_triggers.py` nghe
+  `after_flush` của SQLAlchemy, ghi job vào
   `text2sql_ingestion_jobs` và sau commit gửi task Celery `text_to_bi.text2sql.process_ingestion_job` cho
   `superset-worker`. Quản trị viên dựng lại toàn bộ chỉ mục bằng `POST /text2sql/ingestion/sync {database_id}`; chưa có
   giao diện cho việc này.
-- **Mô hình:** `agent_package/get_chat_models.py` tạo `ChatOpenAI` trỏ `OPENROUTER_BASE_URL` với
-  `OPENROUTER_MODEL`. Giá trị PII được che bằng Presidio (`pii_masker.py`) trước khi gửi mô hình và mở lại trong câu
-  trả lời.
+- **Mô hình (đã triển khai):** `agent_package/get_chat_models.py` lấy `BaseChatModel` từ registry trong
+  `chat_providers.py`. Adapter Anthropic dùng `ChatAnthropic`, mặc định `claude-haiku-5-5`, không gửi tham số sampling
+  và dùng structured output `json_schema`. Adapter OpenRouter dùng `ChatOpenAI` và `function_calling`.
+  `CHAT_PROVIDER` chọn adapter; `.env.example` chọn Anthropic, còn biến không khai báo giữ OpenRouter để tương thích.
+  `model_errors.py` chuẩn hóa lỗi SDK thành `ChatModelError` tại các hàm gọi chat; service Text2SQL không import SDK.
+  Service truy hồi/lập chỉ mục phụ thuộc protocol `EmbeddingModel`; `dependencies.py` tạo adapter embedding qua factory.
+  `local_embeddings.py` chạy ONNX Runtime bằng CPU, tokenizers, CLS pooling và L2 normalization đúng các module được
+  công bố của model. Không cần PyTorch, GPU hoặc API embedding. Model được nạp lazy một lần mỗi process dưới lock,
+  cache file chung trong volume `embedding_models`; batch mặc định 2 và CPU threads 2 để giới hạn tài nguyên.
+  ONNX Runtime pin `1.23.2` để hỗ trợ Python 3.10; NumPy giữ nhánh 1.26 để tương thích runtime Superset.
+  Pin `langchain-anthropic==1.7.10` và `langchain-core==1.7.7` đồng nhất giữa dev và Docker để hỗ trợ Python 3.10;
+  bản mới hơn của hai gói đã yêu cầu Python 3.11.
+  Giá trị PII được che bằng Presidio (`pii_masker.py`) trước khi gửi mô hình và mở lại trong câu trả lời.
 - **Chat graph:** `chat_service.py` chạy graph LangGraph (`chat_graph.py`) gồm tiền xử lý, trả lời từng câu hỏi con
   bằng tool agent, tổng hợp. Câu hỏi cần làm rõ dừng graph (`interrupt`); snapshot lưu ở
   `text2sql_chat_checkpoints` để lượt sau tiếp tục bằng `resume_id`.

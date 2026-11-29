@@ -9,6 +9,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from pydantic_core import to_jsonable_python
 
 from .get_chat_models import get_chat_model
+from .model_errors import translate_chat_errors
 from .prompts.prompt_intent_classify import (
     intent_classify_parser,
     intent_classify_prompt,
@@ -36,6 +37,7 @@ def get_prompt_by_task(task: str) -> tuple[ChatPromptTemplate, PydanticOutputPar
     return prompt_template, parser
 
 
+@translate_chat_errors
 def get_chat_completion(task: str, params: dict[str, Any]) -> dict[str, Any]:
     prompt, parser = get_prompt_by_task(task)
     chain = prompt | get_chat_model() | parser

@@ -10,12 +10,14 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic_core import to_jsonable_python
 
 from .get_chat_models import get_chat_model
+from .model_errors import translate_chat_errors
 
 logger = logging.getLogger(__name__)
 
 TextCallback = Callable[[str], None]
 
 
+@translate_chat_errors
 def get_chat_text(
     system_prompt: str, params: dict[str, Any], on_text: TextCallback | None = None,
     model: BaseChatModel | None = None,

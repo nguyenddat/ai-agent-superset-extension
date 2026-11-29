@@ -58,7 +58,7 @@ def build_document(
         "dataset_id": str(table_id) if table_id is not None else None,
         "table_id": str(table_id) if table_id is not None else None,
         "text": clean_text,
-        "model_version": config.text2sql_embedding_model,
+        "model_version": config.embedding_identity,
         "embedding_dimensions": config.text2sql_embedding_dimensions,
         **fields,
     }

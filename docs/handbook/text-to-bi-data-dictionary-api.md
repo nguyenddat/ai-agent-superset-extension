@@ -21,7 +21,7 @@ route ghi kiểm tra header `X-CSRFToken`. Quy tắc nghiệp vụ xem [module d
 | PUT | `/datasets/<dataset_id>/columns` | `can_edit` + truy cập dataset | Lưu các cột gửi lên; trả `TableDictionaryOut` |
 | POST | `/datasets/<dataset_id>/autofill` | `can_edit` + truy cập dataset | `text/event-stream` (bên dưới); không có body |
 
-`/summary` and `/stats` use `readable_datasets()` and include only accessible datasets.
+`/summary` và `/stats` dùng `readable_datasets()`: chỉ gồm dataset người gọi truy cập được.
 
 ## Payload
 
@@ -102,5 +102,5 @@ Mỗi lô được commit trước khi phát sự kiện. Client ngắt kết n�
 | 422 | `invalid_query_parameter` | `limit` không phải số nguyên 1–20 |
 | 422 | `invalid_data_dictionary` | Lỗi nghiệp vụ từ điển; dataset chưa có cột hoặc quá 300 cột khi tự động điền |
 | 502 | `dictionary_autofill_failed` | Mô hình không trả gợi ý hợp lệ nào (thường gặp dưới dạng event `error`) |
-| 503 | `dictionary_autofill_unavailable` | Chưa cấu hình `OPENROUTER_API_KEY`, hoặc nhà cung cấp từ chối key/hết hạn mức |
+| 503 | `dictionary_autofill_unavailable` | Chưa cấu hình key của provider chat đã chọn, hoặc nhà cung cấp từ chối key/hết hạn mức |
 | 500 | `internal_error` | Lỗi không dự kiến trước khi stream; sau khi stream mở là event `error` |

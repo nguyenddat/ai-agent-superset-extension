@@ -5,9 +5,14 @@ description = "Local development environment for the Text to BI Superset extensi
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastmcp>=2.13,<3",
+    "huggingface-hub>=0.30,<2",
     "langchain>=1.1,<2",
+    "langchain-anthropic==1.7.10",
+    "langchain-core==1.7.7",
     "langchain-openai>=1.1,<2",
     "langgraph>=1.1,<2",
+    "numpy>=1.26,<2",
+    "onnxruntime==1.23.2",
     "openpyxl>=3.1,<4",
     "pydantic>=2,<3",
     "pydantic-settings>=2.0,<3",
@@ -15,6 +20,7 @@ dependencies = [
     # Left unpinned so they resolve to the versions Superset's extension packages require.
     "sqlalchemy",
     "sqlglot",
+    "tokenizers>=0.21,<1",
 ]
 
 [dependency-groups]
