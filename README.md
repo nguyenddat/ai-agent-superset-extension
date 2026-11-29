@@ -155,6 +155,7 @@ cache volume across Superset and Celery containers. CPU concurrency is bounded b
 the collection fingerprint, so changing them cannot mix incompatible vectors. OpenRouter does not load the local model.
 Celery defaults to one worker process (`SUPERSET_WORKER_CONCURRENCY=1`) so ingestion does not duplicate the local
 model across multiple workers. Increase it only when the host has enough RAM for additional model instances.
+The worker healthcheck pings its Celery node through Redis instead of probing Superset's HTTP endpoint.
 
 After updating dependencies, rebuild the Superset image (including `superset-worker`), bundle and deploy the
 extension, then recreate the Superset containers to load the updated `.env`. A container restart alone does not
