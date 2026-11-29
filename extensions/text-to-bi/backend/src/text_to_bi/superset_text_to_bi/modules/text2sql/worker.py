@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from flask import g
 from flask_login import login_user
 from superset.extensions import celery_app, db
 
@@ -46,6 +47,7 @@ def _process_ingestion_job(task, job_id: str, app) -> dict[str, object] | None:
     try:
         with app.test_request_context():
             login_user(requested_by_user)
+            g.user = requested_by_user
             result = ingestion_service(services).sync(database_id, [topic])
         payload = {
             "database_id": result.database_id,

@@ -109,6 +109,9 @@ Lỗi kiểm tra body, database và quyền trả JSON `{code, message}` trướ
 
 ## Migration và dependencies
 
+Worker ingestion gắn cả phiên Flask-Login và `g.user` của người đã yêu cầu job trong request context tổng hợp,
+để bộ lọc dataset và ACL native của Superset dùng đúng user khi đọc catalog. Không dùng quyền service thay user.
+
 `ensure_text2sql_tables()` gọi `ensure_own_knowledge_tables()` (kéo theo chuỗi Expert Rule → Glossary → Metric → Business Model) và `ensure_conversation_tables()`, rồi chỉ tạo `text2sql_chat_checkpoints` và `text2sql_ingestion_jobs` dưới advisory lock `74_116_341`. Chat, chat stream và các route ingestion gọi hàm này trước khi đọc/ghi bảng. `dependencies.py` tạo service trên `superset.extensions.db.session`; client Qdrant và embedding được đóng khi xong request hoặc job.
 
 ## Giao diện
