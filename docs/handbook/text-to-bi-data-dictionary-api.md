@@ -21,8 +21,7 @@ route ghi kiểm tra header `X-CSRFToken`. Quy tắc nghiệp vụ xem [module d
 | PUT | `/datasets/<dataset_id>/columns` | `can_edit` + truy cập dataset | Lưu các cột gửi lên; trả `TableDictionaryOut` |
 | POST | `/datasets/<dataset_id>/autofill` | `can_edit` + truy cập dataset | `text/event-stream` (bên dưới); không có body |
 
-`/summary` và `/stats` dùng `readable_datasets()`: bỏ dataset của database đánh dấu nội bộ (`text_to_bi_internal`
-trong `Database.extra`) và dataset người gọi không truy cập được.
+`/summary` and `/stats` use `readable_datasets()` and include only accessible datasets.
 
 ## Payload
 

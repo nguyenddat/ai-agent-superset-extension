@@ -42,8 +42,8 @@ When a change alters one of these rules, update the handbook in the same commit.
   - `simulation/data_wh/scripts/` defines the warehouse schema: `001_init_bang_co_so.sql` creates the `dm_*` and
     normalized `tb_*` tables; `002_init_bang_dashboard.sql` creates dashboard tables from that business layer.
   - `simulation/airflow/` contains the Open-Meteo ingestion DAG and its runtime files.
-  - `simulation/superset/` contains the Superset image, `superset_config.py`, and the admin, warehouse, metric,
-    dashboard and governance bootstrap scripts that `superset-init` runs.
+  - `simulation/superset/` contains the Superset image, `superset_config.py`, and the admin, warehouse, metric
+    and dashboard bootstrap scripts that `superset-init` runs.
 - `docs/handbook/` holds conventions, architecture and module behaviour; `docs/specs/` holds feature specifications;
   `docs/reports/` holds the reports written for the client (Word and PDF).
 
@@ -270,8 +270,6 @@ docs(handbook): describe the own-knowledge review flow
 - Own-knowledge entries are created only through the agent API (`POST /own-knowledge/clarifications`, then its
   `/answer`), not by the chat; admins review them in "Tri thức riêng".
 - The metric-promotion form duplicates the metric editor.
-- `superset-init` still runs `bootstrap_governance.py`, which builds the "Tổng quan AI Agent" dashboard on the removed
-  AI Agent's question-log tables.
 
 ## Local configuration and secrets
 

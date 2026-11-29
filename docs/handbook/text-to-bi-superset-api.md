@@ -11,8 +11,7 @@ tài nguyên đó qua màn hình và API native của nó; extension đọc chú
 | `services/srv_dataset.py` | `get_dataset`, `require_dataset` | Đọc `SqlaTable` qua `DatasetDAO`, có bộ lọc datasource của Superset; dataset người gọi không thấy coi như không tồn tại, `require_dataset` khi đó báo `dataset_not_found` (404) |
 | `services/srv_dataset.py` | `get_datasets`, `datasets_on_database` | Lọc kết quả `DatasetDAO.find_all()` theo danh sách ID hoặc theo `database_id`; `datasets_on_database` sắp theo database, schema, tên bảng |
 | `services/srv_dataset.py` | `get_database` | Đọc `Database` qua `DatabaseDAO` |
-| `services/srv_dataset.py` | `can_access_dataset`, `readable_datasets` | Kiểm tra ACL datasource bằng `security_manager.raise_for_access`; `readable_datasets` trả mọi dataset người gọi truy cập được, trừ dataset của database nội bộ |
-| `services/srv_dataset.py` | `is_internal_dataset` | Database có `"text_to_bi_internal": true` trong `Database.extra` chứa view báo cáo của extension, không phải dữ liệu nghiệp vụ |
+| `services/srv_dataset.py` | `can_access_dataset`, `readable_datasets` | Kiểm tra ACL datasource bằng `security_manager.raise_for_access`; `readable_datasets` trả mọi dataset người gọi truy cập được |
 | `services/srv_dataset.py` | `dataset_columns`, `column_type`, `dataset_kind`, `database_name`, `dataset_sort_key` | Chuẩn hóa metadata dataset và cột; `dataset_kind` là `virtual` khi dataset có SQL, còn lại `physical` |
 | `services/srv_user.py` | `get_user`, `require_user`, `active_users`, `user_display_name` | Ủy quyền cho `UserService` của module auth; `require_user` báo `user_not_found` (404) |
 | `services/srv_role.py` | `ensure_role`, `require_role`, `replace_user_roles`, `revoke_permissions`, `declare_admin_only_view_menu` | Bọc security manager của Flask-AppBuilder; `require_role` báo `role_not_found` (404). Module auth dùng chúng để seed và gán role Text to BI |

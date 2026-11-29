@@ -112,9 +112,8 @@ Set `SUPERSET_PORT` in `.env` to use another host port.
 | `airflow` | Loads weather data for Vietnamese cities from Open-Meteo every hour (DAG `weather_warehouse_ingest`) |
 
 `superset-init` creates the `Weather Warehouse` connection, registers every table in the warehouse `public` schema
-as a dataset, and builds the "Tổng quan thời tiết" and "Tổng quan AI Agent" dashboards. Rerun
-`docker compose run --rm superset-init` after the warehouse schema changes. The "Tổng quan AI Agent" dashboard reads
-`text_to_bi_agent_question`, which only the removed AI Agent extension wrote, so it stays empty.
+as a dataset, and builds the weather dashboard. Rerun `docker compose run --rm superset-init` after
+the warehouse schema changes.
 
 From the host, the warehouse is reachable at:
 
@@ -128,7 +127,7 @@ All local settings live in one `.env` at the repository root (ignored by Git). C
 `docker-compose.yml` and loads it into the Superset containers. `.env.example` lists every variable; commented lines
 show the default Compose uses when a variable is unset. Before exposing the stack beyond a development machine, set
 at least `SUPERSET_SECRET_KEY`, `SUPERSET_ADMIN_PASSWORD`, `SUPERSET_DB_PASSWORD`, `WAREHOUSE_DB_PASSWORD`,
-`TEXT_TO_BI_REPORTING_DB_PASSWORD`, `AIRFLOW_SECRET_KEY` and `AIRFLOW_ADMIN_PASSWORD`.
+`AIRFLOW_SECRET_KEY` and `AIRFLOW_ADMIN_PASSWORD`.
 
 Recreate the containers with `docker compose up -d` after changing `.env`. Never commit API keys, passwords or `.env`.
 

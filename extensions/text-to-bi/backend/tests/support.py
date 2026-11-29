@@ -20,9 +20,8 @@ def column(
     )
 
 
-def database(database_id: int, name: str, *, internal: bool = False) -> SimpleNamespace:
-    extra = json.dumps({"text_to_bi_internal": True}) if internal else "{}"
-    return SimpleNamespace(id=database_id, database_name=name, extra=extra, backend="postgresql")
+def database(database_id: int, name: str) -> SimpleNamespace:
+    return SimpleNamespace(id=database_id, database_name=name, extra="{}", backend="postgresql")
 
 
 def dataset(

@@ -10,7 +10,7 @@ API = DataDictionaryAPI
 
 @pytest.fixture
 def warehouse(env):
-    source, other, internal = database(1, "Warehouse"), database(2, "Other"), database(3, "Governance", internal=True)
+    source, other = database(1, "Warehouse"), database(2, "Other")
     datasets = {
         "orders": dataset(1, "orders", [
             column("id", "BIGINT"), column("customer_id", "BIGINT"), column("amount", "NUMERIC(12, 2)"),
@@ -26,7 +26,6 @@ def warehouse(env):
             column("aggregation", "VARCHAR(20)"),
         ], source),
         "elsewhere": dataset(5, "elsewhere", [column("id", "BIGINT")], other, schema="sales"),
-        "questions": dataset(6, "question_log", [column("id", "BIGINT")], internal),
     }
     env.add_datasets(*datasets.values())
     return datasets
