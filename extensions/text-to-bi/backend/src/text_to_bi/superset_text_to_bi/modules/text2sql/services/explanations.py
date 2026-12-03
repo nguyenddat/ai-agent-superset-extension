@@ -7,7 +7,7 @@ from sqlglot.errors import SqlglotError
 
 from text_to_bi.superset_text_to_bi.agent_package.tool_agent import ToolError
 
-from ..schemas import ExplanationOut
+from ..schemas import ExplanationOut, KnowledgeHitOut
 from .agent_catalog import AgentCatalog, ColumnInfo, TableInfo, normalized
 from .display_format import date_display, period_label, vi_number
 from .sql_builder import BuiltQuery, QueryMetricArgs, type_category
@@ -317,7 +317,8 @@ def _condition(part: exp.Expression, tables: list[TableInfo]) -> list[Condition]
 
 def sql_explanations(
     catalog: AgentCatalog, sql: str, purpose: str, assumption: str | None, rules_applied: list[str],
-    truncated: bool, row_count: int, today: date,
+    truncated: bool, row_count: int, today: date, *, glossary_hits: list[KnowledgeHitOut] | None = None,
+    glossary_applied: list[str] | None = None,
 ) -> tuple[list[ExplanationOut], list[str]]:
     items = [ExplanationOut(kind="method", text=purpose.strip())] if purpose and purpose.strip() else []
     notes: list[str] = []
@@ -338,17 +339,38 @@ def sql_explanations(
         except (SqlglotError, ValueError, TypeError, KeyError):
             pass
     seen: set[str] = set()
+    glossary_references = list(glossary_applied or [])
     for name in rules_applied:
         try:
             rule = catalog.rule(name)
         except ToolError:
-            notes.append(f"Không có quy tắc '{name}'.")
+            matches = [hit for hit in glossary_hits or [] if normalized(name) in
+                       (normalized(hit.entity_id), normalized(hit.display_name), normalized(hit.name))]
+            if len(matches) == 1:
+                glossary_references.append(matches[0].entity_id)
+            else:
+                notes.append(f"Không có quy tắc '{name}'.")
             continue
         if normalized(rule.name) in seen:
             continue
         seen.add(normalized(rule.name))
         items.append(ExplanationOut(
             kind="rule", text=f"Áp dụng quy tắc «{rule.name}»", name=rule.name, status="applied",
+        ))
+    seen_glossary: set[str] = set()
+    for reference in glossary_references:
+        matches = [hit for hit in glossary_hits or [] if normalized(reference) in
+                   (normalized(hit.entity_id), normalized(hit.display_name), normalized(hit.name))]
+        if len(matches) != 1:
+            notes.append(f"Không xác định được thuật ngữ '{reference}' trong tri thức đã truy hồi.")
+            continue
+        hit = matches[0]
+        if hit.entity_id in seen_glossary:
+            continue
+        seen_glossary.add(hit.entity_id)
+        items.append(ExplanationOut(
+            kind="glossary", text=f"AI khai báo dùng thuật ngữ «{hit.display_name}»",
+            name=hit.display_name, reference_id=hit.entity_id,
         ))
     items.extend(_common(assumption, truncated, row_count))
     return items, notes

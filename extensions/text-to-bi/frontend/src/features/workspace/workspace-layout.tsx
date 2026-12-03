@@ -46,13 +46,6 @@ export const sections = [
     icon: MessageSquareTextIcon,
   },
   {
-    segment: "own-knowledge",
-    group: "agent",
-    label: "Tri thức riêng",
-    description: "Duyệt tri thức người dùng dạy agent và đưa vào tri thức dùng chung",
-    icon: UserPenIcon,
-  },
-  {
     segment: "dictionary",
     group: "modeling",
     label: "Từ điển",
@@ -100,6 +93,13 @@ export const sections = [
     label: "Quy tắc",
     description: "Quy tắc nghiệp vụ của chuyên gia",
     icon: ScaleIcon,
+  },
+  {
+    segment: "own-knowledge",
+    group: "governance",
+    label: "Tri thức riêng",
+    description: "Duyệt tri thức người dùng dạy agent và đưa vào tri thức dùng chung",
+    icon: UserPenIcon,
   },
 ] as const
 

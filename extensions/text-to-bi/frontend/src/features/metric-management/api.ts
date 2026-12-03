@@ -5,6 +5,7 @@ import { type ApiError, apiFetch } from "@/lib/api"
 import type { Metric, MetricInput, MetricPatch } from "./types"
 
 const BASE = "/metrics"
+const METRICS_REFRESH_INTERVAL = 15_000
 export const metricsKey = (datasetId: number) => `${BASE}/datasets/${datasetId}`
 // The overview card reads every dataset's metrics under one key.
 export const allMetricsKey = (datasetIds: number[]) => ["metrics-all", ...datasetIds] as const
@@ -13,7 +14,8 @@ const listFetcher = async (path: string) => (await apiFetch<{ metrics: Metric[] 
 
 export function useMetrics(datasetId: number | null) {
   return useSWR<Metric[], ApiError>(datasetId === null ? null : metricsKey(datasetId), listFetcher, {
-    revalidateOnFocus: false,
+    refreshInterval: METRICS_REFRESH_INTERVAL,
+    revalidateOnFocus: true,
   })
 }
 
@@ -27,7 +29,7 @@ export function useAllMetrics(datasetIds: number[] | undefined) {
       )
       return new Map(datasetIds!.map((id, index) => [id, lists[index]!]))
     },
-    { revalidateOnFocus: false },
+    { refreshInterval: METRICS_REFRESH_INTERVAL, revalidateOnFocus: true },
   )
 }
 

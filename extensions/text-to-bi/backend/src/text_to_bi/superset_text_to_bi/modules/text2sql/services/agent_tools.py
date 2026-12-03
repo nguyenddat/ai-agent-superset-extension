@@ -25,7 +25,7 @@ from text_to_bi.superset_text_to_bi.common.charts import (
 from text_to_bi.superset_text_to_bi.common.utils.thread_session import release_thread_session
 from text_to_bi.superset_text_to_bi.core.config import settings as config
 
-from ..schemas import AgentStepOut, ExplanationOut, FieldOut
+from ..schemas import AgentStepOut, ExplanationOut, FieldOut, KnowledgeHitOut
 from .agent_catalog import AgentCatalog, ColumnInfo, MetricInfo, TableInfo, normalized
 from .display_format import llm_fields, llm_rows, metric_fields, sql_fields, unique_columns
 from .explanations import DataRange, ValueMatch, metric_explanations, sql_explanations
@@ -157,6 +157,9 @@ class RunSqlArgs(BaseModel):
     rules_applied: list[str] = Field(
         default_factory=list, max_length=10, description="Tên các quy tắc chuyên gia đã tự áp trong SQL",
     )
+    glossary_applied: list[str] = Field(
+        default_factory=list, max_length=10, description="ID hoặc tên thuật ngữ truy hồi được đã dùng để viết SQL",
+    )
     labels: dict[str, Annotated[str, Field(max_length=80)]] = Field(
         default_factory=dict, max_length=20,
         description="Nhãn tiếng Việt có dấu cho các cột tự đặt tên: {tên cột: nhãn}",
@@ -175,6 +178,10 @@ class AskUserArgs(BaseModel):
         default_factory=list, max_length=MAX_OPTIONS,
         description="Các lựa chọn cụ thể lấy từ dữ liệu hoặc knowledge (nhãn metric, giá trị cột); có thể để trống",
     )
+    knowledge_name: str | None = Field(
+        default=None, max_length=255, description="Tên khái niệm nghiệp vụ cần định nghĩa",
+    )
+    knowledge_table: str | None = Field(default=None, max_length=255, description="Bảng chứa khái niệm nghiệp vụ")
 
 
 def make_chart_description(enabled: frozenset[str] | None) -> str:
@@ -200,6 +207,7 @@ class Text2SqlToolkit:
         self, catalog: AgentCatalog, cache: QueryCache, max_rows_to_llm: int, steps: list[AgentStepOut] | None = None,
         position: int = 1, today: date | None = None, question_type: str | None = None,
         enabled: frozenset[str] | None = None, masker: PiiMasker | None = None,
+        glossary_hits: list[KnowledgeHitOut] | None = None,
     ) -> None:
         self.catalog = catalog
         self.cache = cache
@@ -210,6 +218,7 @@ class Text2SqlToolkit:
         self.today = today or date.today()
         self.question_type = question_type
         self.enabled = enabled if enabled is not None else config.text2sql_chart_types
+        self.glossary_hits = glossary_hits or []
 
     def tools(self) -> list[BaseTool]:
         tools = [
@@ -264,11 +273,22 @@ class Text2SqlToolkit:
             tool.func = release_thread_session(tool.func)
         return tools
 
-    def ask_user(self, question: str, options: list[str] | None = None) -> dict[str, Any]:
+    def ask_user(
+        self, question: str, options: list[str] | None = None, knowledge_name: str | None = None,
+        knowledge_table: str | None = None,
+    ) -> dict[str, Any]:
         if sum(step.tool == "ask_user" for step in self.steps) >= MAX_CLARIFICATIONS:
             raise ToolError("Đã hỏi lại người dùng đủ số lần; hãy chọn cách hiểu hợp lý nhất và nói rõ giả định.")
         choices = list(dict.fromkeys(option.strip() for option in options or [] if option.strip()))
-        raise AgentPause({"question": question.strip(), "options": choices})
+        payload: dict[str, Any] = {"question": question.strip(), "options": choices}
+        if knowledge_name and knowledge_name.strip() and knowledge_table and knowledge_table.strip():
+            try:
+                table = self.catalog.table(knowledge_table)
+            except ToolError:
+                pass
+            else:
+                payload["knowledge"] = {"name": knowledge_name.strip(), "dataset_id": table.id}
+        raise AgentPause(payload)
 
     def get_metric(self, metric: str) -> dict[str, Any]:
         found = self.catalog.metric(metric)
@@ -433,9 +453,11 @@ class Text2SqlToolkit:
     def run_sql(
         self, sql: str, purpose: str, assumption: str | None = None, rules_applied: list[str] | None = None,
         labels: dict[str, str] | None = None, chart: dict[str, Any] | None = None,
+        glossary_applied: list[str] | None = None,
     ) -> dict[str, Any]:
         arguments: dict[str, Any] = {"sql": sql, "purpose": purpose}
-        extra = {"assumption": assumption, "rules_applied": rules_applied, "labels": labels, "chart": chart}
+        extra = {"assumption": assumption, "rules_applied": rules_applied, "labels": labels, "chart": chart,
+                 "glossary_applied": glossary_applied}
         arguments.update({key: value for key, value in extra.items() if value})
         try:
             checked = validate_select(sql, self.catalog.table_names)
@@ -447,6 +469,7 @@ class Text2SqlToolkit:
             fields = sql_fields(self.catalog, checked, labels or {}, columns, rows)
             explanations, notes = sql_explanations(
                 self.catalog, checked, purpose, assumption, rules_applied or [], truncated, len(rows), self.today,
+                glossary_hits=self.glossary_hits, glossary_applied=glossary_applied or [],
             )
             return fields, explanations, notes
 

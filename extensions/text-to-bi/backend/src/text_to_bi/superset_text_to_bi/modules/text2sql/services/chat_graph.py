@@ -255,6 +255,14 @@ class SnapshotSaver(InMemorySaver):
             self.blobs[(thread_id, namespace, channel, version)] = tuple(value)
 
 
+def pending_from_snapshot(thread_id: str, snapshot: bytes) -> list[PendingQuestion]:
+    saver = SnapshotSaver()
+    saver.import_thread(thread_id, snapshot)
+    graph = chat_graph_builder.compile(checkpointer=saver)
+    state = graph.get_state({"configurable": {"thread_id": thread_id}}).values
+    return list(state.get("pending", {}).values())
+
+
 def run_chat_graph(
     context: ChatGraphContext, thread_id: str, reply: str | None = None, snapshot: bytes | None = None,
     on_event: Emit | None = None,

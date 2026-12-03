@@ -25,6 +25,7 @@ from text_to_bi.superset_text_to_bi.modules.conversation.services.conversation_s
     HISTORY_ANSWER_LENGTH,
     clip,
 )
+from text_to_bi.superset_text_to_bi.modules.own_knowledge.services.own_knowledge_service import OwnKnowledgeService
 
 from ..models import ChatCheckpoint
 from ..repositories import ChatCheckpointRepository, QdrantRepository
@@ -46,8 +47,9 @@ from ..utils.exceptions import (
 )
 from ..utils.topics import COLUMN, EXPERT_RULE, GLOSSARY, OWN_KNOWLEDGE, TABLE
 from .chat_events import Emit, UnmaskingEmit, unmasked_answer
-from .chat_graph import ChatGraphContext, ChatRun, TextCallback, never, run_chat_graph
+from .chat_graph import ChatGraphContext, ChatRun, TextCallback, never, pending_from_snapshot, run_chat_graph
 from .display_format import today_label
+from .knowledge_capture import reusable_definition
 from .pii_masker import PiiMasker, anonymous_placeholders
 from .retrieval_service import RetrievalService
 from .text2sql_agent_service import EMPTY_ANSWER, AgentRun, Text2SqlAgentService
@@ -137,6 +139,7 @@ def stored_rewrite(preprocess: PreprocessOut) -> dict[str, Any]:
                 "position": item.position, "question": item.question, "depends_on": item.depends_on,
                 "question_type": item.question_type, "business_concepts": item.business_concepts,
                 "metrics": [metric.name for metric in item.knowledge.metrics],
+                "glossary_hits": [{"id": hit.entity_id, "name": hit.display_name} for hit in item.knowledge.glossary],
             }
             for item in preprocess.questions
         ],
@@ -246,6 +249,8 @@ class ChatService:
             raise Text2SqlInvalidRequest("Cần user_id khi gửi conversation_id.")
         conversation = self._owned_conversation(database_id, user, conversation_id)
         paused = self._claim(resume_id, database_id, user, conversation) if resume_id is not None else None
+        if paused is not None and user is not None:
+            self._capture_definition(paused, question)
         history: History = [] if paused is not None else chat_history if user is None else (
             self.conversations.recent_history(conversation.id, HISTORY_LIMIT) if conversation else []
         )
@@ -257,6 +262,32 @@ class ChatService:
         if record is None and paused is not None:
             self.session.commit()
         return PreparedChat(database_id, question, user, history, agent_run, paused, record)
+
+    def _capture_definition(self, paused: PausedRun, reply: str) -> None:
+        pending = pending_from_snapshot(str(paused.id), paused.snapshot)
+        if len(pending) != 1:
+            return
+        masker = PiiMasker(values=paused.masked_values)
+        payload = pending[0].pause.payload
+        parsed = reusable_definition(payload, reply)
+        if parsed is None:
+            return
+        dataset_id, name, definition = parsed
+        name = masker.unmask(name)
+        prompt = masker.unmask(pending[0].question)
+        service = OwnKnowledgeService(self.session)
+        clarification = service.push_clarification({
+            "dataset_id": dataset_id, "idempotency_key": f"chat:{paused.id}",
+            "source_session_id": str(paused.conversation_id) if paused.conversation_id else None,
+            "source_question_id": str(paused.turn_id) if paused.turn_id else None,
+            "question": prompt, "missing": ["glossary"],
+            "proposals": [{"kind": "glossary", "name": name, "concept": None, "prompt": prompt,
+                           "options": [definition], "dataset_id": dataset_id}],
+        })
+        service.answer_clarification(clarification["id"], {
+            "state": "confirmed", "answers": [{"proposal_id": clarification["proposals"][0]["id"],
+                                                "option_index": 0}],
+        })
 
     def execute(
         self, prepared: PreparedChat, emit: Emit | None = None, should_stop: Callable[[], bool] = never,

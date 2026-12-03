@@ -38,7 +38,7 @@ ALLOWED_EXPRESSION_NODES: tuple[type[exp.Expression], ...] = (
     exp.Column, exp.Identifier, exp.Literal, exp.Null, exp.Boolean, exp.Paren, exp.Neg, exp.Star, exp.Distinct,
     exp.AggFunc, exp.Filter, exp.Where, exp.Binary, exp.Not, exp.In, exp.Between, exp.Case, exp.If, exp.Coalesce,
     exp.Nullif, exp.Round, exp.Abs, exp.Ceil, exp.Floor, exp.Greatest, exp.Least, exp.Cast, exp.DataType,
-    exp.Tuple, exp.Extract, exp.Var,
+    exp.Tuple, exp.Extract, exp.Var, exp.Left,
 )
 
 

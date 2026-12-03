@@ -1,6 +1,29 @@
 import os
+from typing import ClassVar
 
+from flask_appbuilder.models.sqla.interface import SQLAInterface
+from flask_appbuilder.security.sqla.apis.permission_view_menu.api import PermissionViewMenuApi
+from flask_appbuilder.security.sqla.models import PermissionView
 from superset.config import CeleryConfig as SupersetCeleryConfig
+from superset.security import SupersetSecurityManager
+
+
+class PermissionSearchInterface(SQLAInterface):
+    def is_string(self, col_name: str) -> bool:
+        return col_name in {"permission.name", "view_menu.name"} or super().is_string(col_name)
+
+
+class SearchablePermissionViewMenuApi(PermissionViewMenuApi):
+    # Superset 6.1's role picker searches these related names; FAB omits them by default.
+    search_columns: ClassVar[list[str]] = ["id", "permission.name", "view_menu.name"]
+    datamodel = PermissionSearchInterface(PermissionView)
+
+
+class LocalSupersetSecurityManager(SupersetSecurityManager):
+    permission_view_menu_api = SearchablePermissionViewMenuApi
+
+
+CUSTOM_SECURITY_MANAGER = LocalSupersetSecurityManager
 
 SECRET_KEY = os.getenv("SUPERSET_SECRET_KEY", "local-development-secret-change-me")
 SQLALCHEMY_DATABASE_URI = (

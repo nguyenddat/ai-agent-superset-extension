@@ -51,6 +51,14 @@ class OwnKnowledgeEntryRepository(BaseRepository[OwnKnowledgeEntry]):
         ).order_by(self.model.name, self.model.id)
         return list(self.session.scalars(statement).all())
 
+    def own_entries_for_datasets(self, dataset_ids: list[int], user_id: int) -> list[OwnKnowledgeEntry]:
+        if not dataset_ids:
+            return []
+        statement = select(self.model).where(
+            self.model.dataset_id.in_(dataset_ids), self.model.user_id == user_id,
+        ).order_by(self.model.name, self.model.id)
+        return list(self.session.scalars(statement).all())
+
     def review_entries(
         self, dataset_id: int | None, status: str | None, user_id: int | None,
     ) -> list[OwnKnowledgeEntry]:

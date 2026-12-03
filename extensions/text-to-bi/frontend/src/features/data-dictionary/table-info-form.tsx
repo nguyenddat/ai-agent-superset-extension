@@ -31,6 +31,7 @@ type TableInfoFormProps = {
   catalogTables: CatalogTable[]
   highlighted: boolean
   error: string | null
+  readOnly: boolean
   onChange: TableChange
 }
 
@@ -41,6 +42,7 @@ export function TableInfoForm({
   catalogTables,
   highlighted,
   error,
+  readOnly,
   onChange,
 }: TableInfoFormProps) {
   const fieldClass = cn("rounded-lg transition-colors duration-1000", highlighted && "bg-accent")
@@ -130,6 +132,7 @@ export function TableInfoForm({
               </FieldContent>
               <Switch
                 id="table-pii"
+                disabled={readOnly}
                 checked={fields.contains_pii}
                 onCheckedChange={(checked) => onChange("contains_pii", checked)}
               />

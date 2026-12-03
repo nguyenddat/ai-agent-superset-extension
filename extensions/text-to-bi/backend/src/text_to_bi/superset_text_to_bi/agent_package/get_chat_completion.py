@@ -8,6 +8,8 @@ from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic_core import to_jsonable_python
 
+from text_to_bi.superset_text_to_bi.core.config import settings
+
 from .get_chat_models import get_chat_model
 from .model_errors import translate_chat_errors
 from .prompts.prompt_intent_classify import (
@@ -40,7 +42,11 @@ def get_prompt_by_task(task: str) -> tuple[ChatPromptTemplate, PydanticOutputPar
 @translate_chat_errors
 def get_chat_completion(task: str, params: dict[str, Any]) -> dict[str, Any]:
     prompt, parser = get_prompt_by_task(task)
-    chain = prompt | get_chat_model() | parser
+    model = get_chat_model()
+    if settings.CHAT_PROVIDER == "anthropic":
+        # Bind per request so preprocessing does not disable thinking on the shared agent model.
+        model = model.bind(thinking={"type": "disabled"}, output_config={"effort": "low"})
+    chain = prompt | model | parser
 
     start = time.perf_counter()
     result = chain.invoke(

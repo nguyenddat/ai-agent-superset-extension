@@ -40,10 +40,11 @@ type ColumnsTableProps = {
   changes: Record<string, Partial<ColumnFields>>
   highlighted: Set<string>
   errors: Record<string, string>
+  readOnly: boolean
   onChange: ColumnChange
 }
 
-export function ColumnsTable({ datasetId, columns, changes, highlighted, errors, onChange }: ColumnsTableProps) {
+export function ColumnsTable({ datasetId, columns, changes, highlighted, errors, readOnly, onChange }: ColumnsTableProps) {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
@@ -126,6 +127,7 @@ export function ColumnsTable({ datasetId, columns, changes, highlighted, errors,
             changes={changes[column.column_name] ?? {}}
             highlighted={highlighted.has(column.column_name)}
             error={errors[column.column_name] ?? null}
+            readOnly={readOnly}
             open={expanded.has(column.column_name) || Boolean(errors[column.column_name])}
             onOpenChange={(open) => toggle(column.column_name, open)}
             onChange={onChange}
@@ -143,12 +145,13 @@ type ColumnRowProps = {
   changes: Partial<ColumnFields>
   highlighted: boolean
   error: string | null
+  readOnly: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   onChange: ColumnChange
 }
 
-function ColumnRow({ datasetId, column, changes, highlighted, error, open, onOpenChange, onChange }: ColumnRowProps) {
+function ColumnRow({ datasetId, column, changes, highlighted, error, readOnly, open, onOpenChange, onChange }: ColumnRowProps) {
   const fields = { ...columnFields(column), ...changes }
   const name = column.column_name
   const set = <Key extends keyof ColumnFields>(key: Key, value: ColumnFields[Key]) => onChange(name, key, value)
@@ -209,9 +212,11 @@ function ColumnRow({ datasetId, column, changes, highlighted, error, open, onOpe
           </span>
         </TableCell>
         <TableCell className={cellClass}>
+          <fieldset disabled={readOnly} className="min-w-0">
           <span className="flex min-h-8 items-center justify-center">
             <Checkbox
               aria-label={`${name} là khóa chính`}
+              disabled={readOnly}
               checked={isKey}
               onCheckedChange={(checked) => {
                 // Unticking a column nobody had decided on returns it to "not decided", so the backend keeps
@@ -221,27 +226,34 @@ function ColumnRow({ datasetId, column, changes, highlighted, error, open, onOpe
               }}
             />
           </span>
+          </fieldset>
         </TableCell>
         <TableCell className={cellClass}>
+          <fieldset disabled={readOnly} className="min-w-0">
           <span className="flex min-h-8 items-center justify-center" title={isKey ? "Khóa chính luôn duy nhất" : undefined}>
             <Checkbox
               aria-label={`${name} có giá trị duy nhất`}
               checked={isKey || fields.is_unique}
-              disabled={isKey}
+              disabled={readOnly || isKey}
               onCheckedChange={(checked) => set("is_unique", checked)}
             />
           </span>
+          </fieldset>
         </TableCell>
         <TableCell className={cellClass}>
+          <fieldset disabled={readOnly} className="min-w-0">
           <span className="flex min-h-8 items-center justify-center">
             <Checkbox
               aria-label={`${name} chứa dữ liệu cá nhân`}
+              disabled={readOnly}
               checked={fields.contains_pii}
               onCheckedChange={(checked) => set("contains_pii", checked)}
             />
           </span>
+          </fieldset>
         </TableCell>
         <TableCell className={cellClass}>
+          <fieldset disabled={readOnly} className="min-w-0">
           <Input
             aria-label={`Tên hiển thị của ${name}`}
             value={fields.display_name}
@@ -250,8 +262,10 @@ function ColumnRow({ datasetId, column, changes, highlighted, error, open, onOpe
             className={cn(!column.is_saved && !changes.display_name && "text-muted-foreground")}
             onChange={(event) => set("display_name", event.target.value)}
           />
+          </fieldset>
         </TableCell>
         <TableCell className={cellClass}>
+          <fieldset disabled={readOnly} className="min-w-0">
           <Select
             items={roleItems}
             value={fields.semantic_role ?? AUTO}
@@ -270,8 +284,10 @@ function ColumnRow({ datasetId, column, changes, highlighted, error, open, onOpe
               </SelectGroup>
             </SelectContent>
           </Select>
+          </fieldset>
         </TableCell>
         <TableCell className={cellClass}>
+          <fieldset disabled={readOnly} className="min-w-0">
           <Textarea
             aria-label={`Mô tả của ${name}`}
             rows={1}
@@ -281,11 +297,14 @@ function ColumnRow({ datasetId, column, changes, highlighted, error, open, onOpe
             value={fields.description ?? ""}
             onChange={(event) => set("description", event.target.value || null)}
           />
+          </fieldset>
         </TableCell>
       </TableRow>
       <CollapsibleContent render={<TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent" />}>
         <TableCell colSpan={8} className="whitespace-normal pt-1 pb-4">
-          <ColumnDetails datasetId={datasetId} column={column} fields={fields} isMeasure={isMeasure} error={error} set={set} />
+          <fieldset disabled={readOnly}>
+            <ColumnDetails datasetId={datasetId} column={column} fields={fields} isMeasure={isMeasure} error={error} set={set} />
+          </fieldset>
         </TableCell>
       </CollapsibleContent>
     </Collapsible>

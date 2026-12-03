@@ -81,7 +81,8 @@ def knowledge_context(knowledge: QuestionKnowledgeOut) -> dict[str, Any]:
             for item in knowledge.metrics
         ],
         **{
-            field: [{"name": hit.display_name, "text": hit.text} for hit in getattr(knowledge, field)]
+            field: [{"id": hit.entity_id, "name": hit.display_name, "text": hit.text}
+                    for hit in getattr(knowledge, field)]
             for field in TOPIC_FIELDS
         },
     }
@@ -178,6 +179,7 @@ class AgentRun:
         toolkit = Text2SqlToolkit(
             self.catalog, self.cache, max_rows, replied_steps(pending, reply), position=item.position,
             today=self.today, question_type=item.question_type, masker=self.masker,
+            glossary_hits=item.knowledge.glossary,
         )
         context = {
             "today": today_label(self.today),

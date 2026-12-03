@@ -10,7 +10,12 @@ from text_to_bi.superset_text_to_bi.core.database import handle_errors, rollback
 from text_to_bi.superset_text_to_bi.core.routing import API_CLASS_PERMISSION, OPENAPI_TAG
 from text_to_bi.superset_text_to_bi.core.security import csrf_protected
 from text_to_bi.superset_text_to_bi.core.validation import request_body
-from text_to_bi.superset_text_to_bi.modules.auth.services.srv_access import require_admin, require_view
+from text_to_bi.superset_text_to_bi.modules.auth.exceptions import QueryRequiredError
+from text_to_bi.superset_text_to_bi.modules.auth.services.srv_access import (
+    can_query_datasets,
+    require_admin,
+    require_view,
+)
 from text_to_bi.superset_text_to_bi.modules.management_payload import json_payload
 
 from ..dependencies import own_knowledge_service
@@ -34,6 +39,20 @@ def knowledge_id_from_path(value: str) -> UUID:
 class OwnKnowledgeAPI(RestApi):
     openapi_spec_tag = OPENAPI_TAG
     class_permission_name = API_CLASS_PERMISSION
+
+    @expose("/my/entries", methods=("GET",))
+    @protect()
+    @safe
+    @permission_name("read")
+    @handle_errors
+    def list_my_entries(self):
+        if not can_query_datasets():
+            raise QueryRequiredError()
+        database_id = request.args.get("database_id", type=int)
+        if not database_id or database_id < 1:
+            raise OwnKnowledgeValidationError("Cần database_id hợp lệ.")
+        ensure_own_knowledge_tables()
+        return self.response(200, entries=json_payload(own_knowledge_service().my_entries(database_id)))
 
     @expose("/clarifications", methods=("POST",))
     @protect()

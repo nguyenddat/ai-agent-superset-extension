@@ -112,6 +112,8 @@ function createNavMenus(access: Access) {
     close();
     dropdown?.remove();
     document.querySelectorAll(navItemSelector).forEach(item => item.remove());
+    document.querySelector('.tb-nav-header')?.classList.remove('tb-nav-header');
+    document.querySelector('.tb-nav-primary')?.classList.remove('tb-nav-primary');
   };
 
   return { sync, remove };
@@ -136,7 +138,11 @@ function installTextToBI() {
   const sync = () => {
     if (!access || !menus) return;
     const navbar = document.querySelector<HTMLElement>(navSelector);
-    if (navbar) menus.sync(navbar);
+    if (navbar) {
+      navbar.closest('header#main-menu')?.classList.add('tb-nav-header');
+      navbar.parentElement?.classList.add('tb-nav-primary');
+      menus.sync(navbar);
+    }
     if (!isPage()) {
       if (host) { ReactDOM.unmountComponentAtNode(host); host.remove(); host = null; }
       return;

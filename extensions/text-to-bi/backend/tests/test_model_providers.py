@@ -10,7 +10,7 @@ from langchain_core.tools import tool
 from openai import AuthenticationError
 from pydantic import BaseModel, ValidationError
 
-from text_to_bi.superset_text_to_bi.agent_package import get_chat_models
+from text_to_bi.superset_text_to_bi.agent_package import get_chat_completion, get_chat_models
 from text_to_bi.superset_text_to_bi.agent_package.chat_providers import ChatProvider, create_chat_model
 from text_to_bi.superset_text_to_bi.agent_package.get_chat_text import get_chat_text
 from text_to_bi.superset_text_to_bi.agent_package.get_embedding_models import (
@@ -65,6 +65,30 @@ def test_openrouter_remains_available_without_anthropic_credentials():
     assert model.model_name == "test/model"
     assert model.max_tokens == 5000
     assert model.openai_api_key.get_secret_value() == "router-test-key"
+
+
+@pytest.mark.parametrize("task, response", [
+    ("rewrite", {"rewritten_question": "Nhiệt độ Hà Nội hôm qua?"}),
+    ("intent_classify", {"question_type": "T1", "business_concepts": []}),
+])
+def test_preprocessing_disables_thinking_without_changing_answer_model(monkeypatch, task, response):
+    requests = []
+
+    def handler(request):
+        requests.append(json.loads(request.content))
+        return message_response([{"type": "text", "text": json.dumps(response, ensure_ascii=False)}])
+
+    model = anthropic_model(handler)
+    monkeypatch.setattr(get_chat_completion, "settings", Settings(CHAT_PROVIDER="anthropic"))
+    monkeypatch.setattr(get_chat_completion, "get_chat_model", lambda: model)
+    result = get_chat_completion.get_chat_completion(task, {"question": "Nhiệt độ Hà Nội hôm qua?"})
+    assert all(result[key] == value for key, value in response.items())
+    assert requests[0]["thinking"] == {"type": "disabled"}
+    assert requests[0]["output_config"]["effort"] == "low"
+
+    get_chat_text("Answer", {}, model=model)
+    assert "thinking" not in requests[1]
+    assert "effort" not in requests[1].get("output_config", {})
 
 
 @pytest.mark.parametrize("provider", ["anthropic", "openrouter"])

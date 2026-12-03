@@ -62,13 +62,12 @@ export async function promoteEntry<T>(
     payload: body,
     note,
   })
-  await Promise.all([
-    refreshEntries(),
-    kind === "glossary"
-      ? refreshGlossary(entry.dataset_id)
-      : kind === "metric"
-        ? refreshMetrics(entry.dataset_id)
-        : refreshAllRules(entry.dataset_id),
-  ])
+  // The entry points to the new record, so refresh the catalog before publishing its promoted state.
+  await (kind === "glossary"
+    ? refreshGlossary(entry.dataset_id)
+    : kind === "metric"
+      ? refreshMetrics(entry.dataset_id)
+      : refreshAllRules(entry.dataset_id))
+  await refreshEntries()
   return result.target
 }

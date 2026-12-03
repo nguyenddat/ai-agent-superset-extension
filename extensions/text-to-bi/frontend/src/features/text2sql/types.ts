@@ -24,6 +24,7 @@ export type PreprocessQuestion = {
   business_concepts: string[]
   metrics: { name: string; label: string | null }[]
   glossary: string[]
+  glossary_hits?: { id: string; name: string }[]
   expert_rules: string[]
   own_knowledge: string[]
 }
@@ -44,6 +45,7 @@ export type ExplanationKind =
   | "group"
   | "order"
   | "rule"
+  | "glossary"
   | "value_match"
   | "data_range"
   | "scope"
@@ -58,6 +60,7 @@ export type Explanation = {
   kind: ExplanationKind
   text: string
   name?: string | null
+  reference_id?: string | null
   status?: "applied" | "yielded" | "skipped" | null
   field?: string | null
   start?: string | null

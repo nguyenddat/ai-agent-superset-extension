@@ -36,9 +36,9 @@ export function GlossaryStatsCard() {
   const states = new Map<TermState, number>()
   for (const term of terms ?? []) states.set(termState(term), (states.get(termState(term)) ?? 0) + 1)
   const serving = (terms ?? []).filter((term) => term.serving).length
-  const live = (terms ?? []).filter((term) => term.current.status !== "revoked")
+  const live = (terms ?? []).filter((term) => term.serving)
   const groups = groupByDomain(live, (term) => term.business_domains)
-  const synonyms = live.reduce((sum, term) => sum + term.current.synonyms.length, 0)
+  const synonyms = live.reduce((sum, term) => sum + (term.serving?.synonyms.length ?? 0), 0)
 
   return (
     <Card size="sm">

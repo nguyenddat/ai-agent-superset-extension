@@ -73,6 +73,17 @@ export function AnswerDetails({
       </CollapsibleTrigger>
       <CollapsibleContent className="flex min-w-0 flex-col gap-4 border-t px-3 py-3">
         <RewriteNote turn={turn} />
+        {turn.preprocess?.questions.some((item) => item.glossary_hits?.length) && (
+          <div className="text-xs text-muted-foreground">
+            <span className="font-medium">Thuật ngữ được truy hồi cho AI</span>
+            <p>Đây là các ứng viên được cung cấp cho AI, chưa khẳng định tất cả đã được sử dụng.</p>
+            <ul className="ml-4 list-disc">
+              {turn.preprocess.questions.flatMap((item) => (item.glossary_hits ?? []).map((hit) => (
+                <li key={`${item.position}:${hit.id}`}>{hit.name} · {hit.id}</li>
+              )))}
+            </ul>
+          </div>
+        )}
         {groups.map(({ item, results: own }) => (
           <section key={item.position} className="flex min-w-0 flex-col gap-2">
             {split && (

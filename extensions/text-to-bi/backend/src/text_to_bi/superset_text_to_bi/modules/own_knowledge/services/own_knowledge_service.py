@@ -24,6 +24,7 @@ from text_to_bi.superset_text_to_bi.modules.metric_management.schemas.schema_met
 from text_to_bi.superset_text_to_bi.modules.metric_management.services import MetricService
 from text_to_bi.superset_text_to_bi.modules.superset.services.srv_dataset import (
     get_datasets,
+    readable_datasets,
 )
 from text_to_bi.superset_text_to_bi.modules.superset.services.srv_dataset import (
     require_dataset as get_dataset,
@@ -32,6 +33,7 @@ from text_to_bi.superset_text_to_bi.modules.superset.services.srv_dataset import
 from ..exceptions import OwnKnowledgeConflictError, OwnKnowledgeNotFoundError, OwnKnowledgeValidationError
 from ..models import OwnClarification, OwnKnowledgeEntry, OwnProposal
 from ..repositories import OwnKnowledgeRepository
+from .group_own_entries import group_own_entries
 
 KNOWLEDGE_KINDS = {"glossary", "metric", "expert_rule"}
 REVIEW_STATUSES = {"pending", "kept_own", "promoted"}
@@ -174,6 +176,16 @@ class OwnKnowledgeService:
             for entry in self.repository.entries.own_entries(dataset_id, current_user_id())
             if self._active_for_agent(entry)
         ]
+
+    def my_entries(self, database_id: int) -> list[dict[str, Any]]:
+        datasets = [item for item in readable_datasets() if item.database_id == database_id]
+        names = {item.id: item.table_name for item in datasets}
+        entries = self.repository.entries.own_entries_for_datasets(list(names), current_user_id())
+        return group_own_entries([{
+            "id": str(entry.id), "dataset_id": entry.dataset_id, "dataset_name": names[entry.dataset_id],
+            "kind": entry.kind, "name": entry.name, "concept": entry.concept, "definition": entry.definition,
+            "review_status": entry.review_status, "active_for_agent": self._active_for_agent(entry),
+        } for entry in entries])
 
     def update_own_entry(self, entry_id: UUID, values: dict[str, Any]) -> dict[str, Any]:
         entry = self._own_entry(entry_id, lock=True)

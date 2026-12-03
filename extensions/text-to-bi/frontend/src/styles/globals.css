@@ -210,6 +210,29 @@
 
 /* The navbar dropdown of section groups lives in Superset's own DOM, outside .tb-page, so it follows Superset's
    theme variables instead of the extension palette. */
+/* Superset's 16/8 grid wraps the logo above a menu whose height follows the header. */
+header.tb-nav-header > .ant-row { flex-wrap: nowrap; }
+header.tb-nav-header .tb-nav-primary {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  flex-wrap: nowrap;
+}
+header.tb-nav-header .tb-nav-primary + .ant-col {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+}
+header.tb-nav-header .tb-nav-primary > a { flex-shrink: 0; }
+header.tb-nav-header .main-nav {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 60px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+header.tb-nav-header .main-nav > li { flex-shrink: 0; }
 .tb-nav-trigger { display: inline-flex; align-items: center; gap: 4px; }
 .tb-nav-trigger svg {
   width: 14px;

@@ -70,7 +70,7 @@ class ChatStream:
             while True:
                 try:
                     item = await asyncio.wait_for(self.queue.get(), KEEPALIVE_SECONDS)
-                except TimeoutError:
+                except asyncio.TimeoutError:
                     if self.disconnected is not None and await self.disconnected():
                         return
                     yield ": keep-alive\n\n"

@@ -26,6 +26,7 @@ import { DatabasePicker, NoDatabase, useDatabaseScope } from "../workspace/datab
 import { FILL_SCREEN_ALWAYS } from "../workspace/workspace-layout"
 import { AssistantTurn, UserTurn } from "./chat-turn"
 import { ConversationHistory } from "./conversation-history"
+import { MyKnowledge } from "./my-knowledge"
 import { useChat } from "./use-chat"
 
 // Standalone's chat screen. Differences: Superset knows the user, so standalone's "ask as" user picker (and its
@@ -196,6 +197,7 @@ function ChatPanel({ databaseId, access }: { databaseId: number; access: Access 
             toolbar={
               <>
                 <DatabasePicker section="chat" className={PICKER} />
+                {!paused && <MyKnowledge databaseId={databaseId} busy={busy} />}
                 <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
                   <Tooltip>
                     {/* Base UI's own Dialog.Trigger: the Sheet wrapper is a plain function component, which drops

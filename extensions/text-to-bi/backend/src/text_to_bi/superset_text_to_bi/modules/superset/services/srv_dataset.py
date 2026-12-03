@@ -13,7 +13,8 @@ from ..exceptions import DatasetNotFoundError
 # -------------------------READ---------------------------
 # Superset's DatasetDAO applies its datasource filter, so a dataset the caller cannot see is also not found.
 def get_dataset(dataset_id: int) -> Any | None:
-    return daos.DatasetDAO.find_one_or_none(id=dataset_id)
+    # Superset's access filter joins other tables; filter_by(id=...) can bind to the joined table instead.
+    return next((dataset for dataset in daos.DatasetDAO.find_all() if dataset.id == dataset_id), None)
 
 
 def require_dataset(dataset_id: int) -> Any:

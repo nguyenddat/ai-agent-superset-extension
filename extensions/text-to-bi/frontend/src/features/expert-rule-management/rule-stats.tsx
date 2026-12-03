@@ -40,13 +40,13 @@ export function RuleStatsCard() {
 
   const states = new Map<RuleState, number>()
   for (const rule of rules ?? []) states.set(ruleState(rule), (states.get(ruleState(rule)) ?? 0) + 1)
-  const live = (rules ?? []).filter((rule) => rule.current.status !== "revoked")
+  const live = (rules ?? []).filter((rule) => rule.serving && rule.is_discoverable)
   const content = [
-    { name: "Điều kiện", value: live.reduce((sum, rule) => sum + rule.current.conditions.length, 0) },
-    { name: "Ngoại lệ", value: live.reduce((sum, rule) => sum + rule.current.exceptions.length, 0) },
-    { name: "Ví dụ", value: live.reduce((sum, rule) => sum + rule.current.examples.length, 0) },
-    { name: "Thuật ngữ", value: live.reduce((sum, rule) => sum + rule.current.glossary_term_ids.length, 0) },
-    { name: "Metric", value: live.reduce((sum, rule) => sum + rule.current.metric_refs.length, 0) },
+    { name: "Điều kiện", value: live.reduce((sum, rule) => sum + (rule.serving?.conditions.length ?? 0), 0) },
+    { name: "Ngoại lệ", value: live.reduce((sum, rule) => sum + (rule.serving?.exceptions.length ?? 0), 0) },
+    { name: "Ví dụ", value: live.reduce((sum, rule) => sum + (rule.serving?.examples.length ?? 0), 0) },
+    { name: "Thuật ngữ", value: live.reduce((sum, rule) => sum + (rule.serving?.glossary_term_ids.length ?? 0), 0) },
+    { name: "Metric", value: live.reduce((sum, rule) => sum + (rule.serving?.metric_refs.length ?? 0), 0) },
   ]
   const tables = new Map(datasets?.map((dataset) => [dataset.dataset_id, dataset]))
   const perTable = new Map<number, number>()
@@ -99,7 +99,7 @@ export function RuleStatsCard() {
               label="Quy tắc"
               unit="quy tắc"
               doneLabel="AI đang áp dụng"
-              done={states.get("active") ?? 0}
+              done={live.length}
               total={rules.length}
               large
             />

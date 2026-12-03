@@ -124,10 +124,13 @@ function Editor({
   const savedTable = useMemo(() => tableFields(dictionary), [dictionary])
   const table = useMemo(() => ({ ...savedTable, ...draft.table }), [savedTable, draft.table])
 
-  const changeTable = <Key extends keyof TableFields>(key: Key, value: TableFields[Key]) =>
+  const changeTable = <Key extends keyof TableFields>(key: Key, value: TableFields[Key]) => {
+    if (!dictionary.can_edit || running || saving) return
     setDraft((current) => ({ ...current, table: withChange(current.table, savedTable, key, value) }))
+  }
 
   const changeColumn = <Key extends keyof ColumnFields>(columnName: string, key: Key, value: ColumnFields[Key]) => {
+    if (!dictionary.can_edit || running || saving) return
     const column = dictionary.columns.find((item) => item.column_name === columnName)
     if (!column) return
     setColumnErrors((current) => without(current, columnName))
@@ -139,7 +142,7 @@ function Editor({
   }
 
   const save = useCallback(async () => {
-    if (!dirty || saving) return
+    if (!dictionary.can_edit || !dirty || saving) return
     const problem = Object.keys(draft.table).length ? tableProblem(table) : null
     if (problem) {
       setSection("table")
@@ -269,8 +272,6 @@ function Editor({
           />
         )}
 
-        {/* Viewers read the same form; a disabled fieldset turns every control read-only. */}
-        <fieldset disabled={!dictionary.can_edit || running || saving} className="min-w-0">
           <Tabs value={section} onValueChange={(value) => setSection(String(value))} className="min-w-0 gap-3">
             <TabsList variant="line" aria-label="Mục từ điển" className="self-start border-b">
               <TabsTrigger value="table" className="h-8">
@@ -288,6 +289,7 @@ function Editor({
               </TabsTrigger>
             </TabsList>
             <TabsContent value="table" className="min-w-0">
+              <fieldset disabled={!dictionary.can_edit || running || saving}>
               <TableInfoForm
                 fields={table}
                 saved={savedTable}
@@ -295,8 +297,10 @@ function Editor({
                 catalogTables={catalogTables}
                 highlighted={autofill.highlighted.table}
                 error={tableError}
+                readOnly={!dictionary.can_edit || running || saving}
                 onChange={changeTable}
               />
+              </fieldset>
             </TabsContent>
             <TabsContent value="columns" className="min-w-0 overflow-x-auto">
               <ColumnsTable
@@ -305,11 +309,11 @@ function Editor({
                 changes={draft.columns}
                 highlighted={autofill.highlighted.columns}
                 errors={columnErrors}
+                readOnly={!dictionary.can_edit || running || saving}
                 onChange={changeColumn}
               />
             </TabsContent>
           </Tabs>
-        </fieldset>
 
         {dirty && (
           <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background/95 px-4 py-3 shadow-lg backdrop-blur">

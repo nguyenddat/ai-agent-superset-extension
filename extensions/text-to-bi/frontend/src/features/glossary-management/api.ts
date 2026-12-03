@@ -29,7 +29,8 @@ const ALL_TAG = "glossary-all"
 
 // The overview card keeps its own entry over every dataset, so a write refreshes it too.
 export async function refreshGlossary(datasetId: number) {
-  await mutate(glossaryKey(datasetId))
+  // The aggregate may be the only mounted reader, so an unmounted per-dataset key has no fetcher to revalidate.
+  await mutate(glossaryKey(datasetId), fetchTerms(datasetId), { revalidate: false })
   await mutate((key) => Array.isArray(key) && key[0] === ALL_TAG)
 }
 

@@ -195,6 +195,9 @@ function fromStored(stored: StoredTurn): Turn {
     startedAt: Date.parse(stored.created_at),
     duration: stored.duration_ms ?? 0,
     phase: outcome ? "done" : stopped ? "stopped" : "failed",
+    preprocess: stored.rewrite && Array.isArray(stored.rewrite.questions)
+      ? stored.rewrite as unknown as PreprocessEvent
+      : undefined,
     questions: legacy ? [] : storedQuestions(steps as StoredQuestion[], (stored.results ?? []) as StoredResult[]),
     // A waiting turn stores its clarification question as the answer; it is shown as the question instead.
     answer: waiting ? "" : (stored.answer ?? ""),

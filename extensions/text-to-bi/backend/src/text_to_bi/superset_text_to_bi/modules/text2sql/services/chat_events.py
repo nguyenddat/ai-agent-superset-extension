@@ -33,6 +33,7 @@ def preprocess_event(preprocess: PreprocessOut) -> dict[str, Any]:
                 "position": item.position, "question": item.question, "depends_on": item.depends_on,
                 "question_type": item.question_type, "business_concepts": item.business_concepts,
                 "metrics": [{"name": metric.name, "label": metric.label} for metric in item.knowledge.metrics],
+                "glossary_hits": [{"id": hit.entity_id, "name": hit.display_name} for hit in item.knowledge.glossary],
                 **{
                     field: [hit.display_name for hit in getattr(item.knowledge, field)] for field in KNOWLEDGE_NAMES
                 },

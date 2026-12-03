@@ -256,5 +256,14 @@ export function defaultSpecFor(
   current?: ChartSpec | null,
 ): ChartSpec {
   const spec = BUILDERS[type](profile(fields, rows)) ?? { type }
+  const x = spec.encoding?.x?.field
+  const index = fields.findIndex((field) => field.name === x)
+  const values = index < 0 ? [] : rows.map((row) => row[index]).filter((value) => value != null)
+  if (
+    ["bar", "bar_horizontal", "lollipop"].includes(type) && x && x === current?.encoding?.x?.field &&
+    values.length > 0 && values.every((value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(value))
+  ) {
+    spec.transform = { ...spec.transform, sort: { by: "x", order: "asc" } }
+  }
   return current?.title ? { ...spec, title: current.title } : spec
 }

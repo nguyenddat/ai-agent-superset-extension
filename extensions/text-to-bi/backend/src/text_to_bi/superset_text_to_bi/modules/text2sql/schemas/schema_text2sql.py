@@ -147,7 +147,7 @@ FieldKind = Literal["number", "date", "datetime", "text", "boolean", "other"]
 TimeUnit = Literal["day", "week", "month", "quarter", "year"]
 ExplanationKind = Literal[
     "metric", "source", "period", "filter", "group", "order", "rule", "value_match", "data_range", "scope",
-    "assumption", "method", "truncated", "warning",
+    "assumption", "method", "truncated", "warning", "glossary",
 ]
 ChartDisplay = Literal["chart", "chart_if_last", "none"]
 
@@ -170,6 +170,7 @@ class ExplanationOut(BaseModel):
     kind: ExplanationKind
     text: str
     name: str | None = None
+    reference_id: str | None = None
     status: Literal["applied", "yielded", "skipped"] | None = None
     field: str | None = None
     start: str | None = None
