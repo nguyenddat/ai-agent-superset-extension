@@ -65,7 +65,7 @@ Frontend gọi `GET /auth/me` một lần khi tải trang (`lib/access.ts`) và 
 | Menu trên navbar Superset | Mục (`?section=`) | Điều kiện |
 | --- | --- | --- |
 | AI Agent | Hỏi dữ liệu (`chat`) | `can_query` |
-| AI Agent | Tri thức riêng (`own-knowledge`) | `is_admin` |
+| Quản trị dữ liệu | Tri thức riêng (`own-knowledge`) | `is_admin` |
 | Mô hình dữ liệu | Từ điển (`dictionary`), Mô hình (`model`), Dòng dữ liệu (`lineage`) | `can_view` |
 | Quản trị dữ liệu | Tổng quan (không có `section`), Metric (`metrics`), Thuật ngữ (`glossary`), Quy tắc (`rules`) | `can_view` |
 
@@ -75,6 +75,23 @@ Trang `/text-to-bi/` chuyển user chưa đăng nhập tới trang login và tr�
 `can_query`. Extension chưa có màn hình gán role; Admin dùng màn hình quản lý user của Superset hoặc Auth API.
 
 ## Kiểm thử
+
+### Danh sách quyền của Superset 6.1
+
+`simulation/superset/superset_config.py` dùng `LocalSupersetSecurityManager`, kế thừa toàn bộ hành vi bảo mật của
+Superset. API `security/permissions-resources` khai báo thêm hai trường tìm kiếm `permission.name`, `view_menu.name`
+và nhận diện chúng là chuỗi trong `PermissionSearchInterface`. FAB mặc định không nhận diện kiểu của hai trường
+quan hệ này; bộ chọn quyền của Superset trả HTTP 400 khi tìm kiếm, và không nạp được tên quyền đã chọn.
+Trường `id` vẫn hỗ trợ nạp các quyền đã chọn. Thay đổi này không cấp thêm quyền cho bất kỳ tài khoản nào.
+
+Kiểm thử với ứng dụng và database mô phỏng thật, không sửa tài khoản hoặc gán quyền:
+
+```sh
+docker compose cp simulation/superset/test_permissions_api.py superset:/tmp/test_permissions_api.py
+docker compose exec -T superset python /tmp/test_permissions_api.py
+```
+
+Ba bài kiểm thử kiểm tra tìm kiếm theo nguồn và hành động, phân trang, nạp ID đã chọn, kết quả rỗng và yêu cầu đăng nhập.
 
 Mọi test trong `backend/tests/test_auth.py` hiện lỗi ở bước dựng fixture vì `tests/conftest.py` chưa có bản giả cho
 `superset.connectors` và `superset.models.core`.

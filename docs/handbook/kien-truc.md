@@ -130,9 +130,9 @@ backend còn hàm `ensure_tables()` nhưng không route nào gọi.
 
   | Menu | Mục (`section`) |
   | --- | --- |
-  | AI Agent | Hỏi dữ liệu (`chat`), Tri thức riêng (`own-knowledge`) |
+  | AI Agent | Hỏi dữ liệu (`chat`) |
   | Mô hình dữ liệu | Từ điển (`dictionary`), Mô hình (`model`), Dòng dữ liệu (`lineage`) |
-  | Quản trị dữ liệu | Tổng quan (không có `section`), Metric (`metrics`), Thuật ngữ (`glossary`), Quy tắc (`rules`) |
+  | Quản trị dữ liệu | Tổng quan (không có `section`), Metric (`metrics`), Thuật ngữ (`glossary`), Quy tắc (`rules`), Tri thức riêng (`own-knowledge`) |
 
   Menu chỉ hiện các mục người dùng mở được (`canOpenSection`, xem [hanh-vi.md](hanh-vi.md#quyền-từng-mục-giao-diện));
   không mở được mục nào thì extension không thêm gì vào navbar.

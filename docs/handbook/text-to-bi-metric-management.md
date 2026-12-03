@@ -48,6 +48,8 @@ Mọi route cần quyền `can_read`/`can_write` của `text_to_bi_api`. Đọc 
 
 Mục **Metric** trong menu **Quản trị dữ liệu** (`/text-to-bi/?section=metrics&dataset=<id>`), mở với người có quyền xem. Trang chọn một dataset (mặc định dataset đầu tiên đọc được), hiện bốn ô thống kê (Tổng metric, Tự tạo, Từ Superset, Đã duyệt), ô tìm kiếm, bộ lọc nguồn và danh sách. Metric Superset và người không có quyền sửa chỉ xem chi tiết. Form tạo/sửa có chọn bảng, tên, nhãn, biểu thức (chèn cột từ từ điển dữ liệu), định dạng số, tiền tệ, miền nghiệp vụ. Khối trạng thái hiện nút Duyệt/Thu hồi với người có quyền review. Thẻ **Bảng đã có metric** ở mục Tổng quan đếm metric đang hoạt động theo dataset; frontend gọi `GET /metrics/datasets/<id>` cho từng dataset vì backend chưa có API đếm chung.
 
+Danh sách metric và thẻ tổng quan tự làm mới sau mỗi 15 giây khi trang hiển thị, đồng thời kiểm tra lại khi trở về tab. Metric được lưu vào dataset Superset xuất hiện dưới nguồn **Superset**; biểu thức tạm thời chỉ nằm trong cấu hình biểu đồ không phải metric đã lưu của dataset.
+
 ## Gọi từ module khác
 
 Module khác import `Metric`/`metric_domains` từ `modules.metric_management.models` hoặc gọi `MetricService` (`resolve`, `list_metrics`, `create_metric`); không truy vấn bảng metric trực tiếp và không khai báo lại `SupersetMetric`. Own Knowledge tạo metric khi promote qua `MetricService.create_metric`.

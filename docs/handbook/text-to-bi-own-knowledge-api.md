@@ -4,6 +4,7 @@ API class `OwnKnowledgeAPI` (`resource_name="own-knowledge"`), đường dẫn `
 
 | Method và path | Quyền | Request/query | Phản hồi thành công |
 | --- | --- | --- | --- |
+| `GET /my/entries` | read + query | Query `database_id` (số dương) | `200 {entries}`: chỉ entry của phiên hiện tại thuộc dataset được phép đọc trong database; dữ liệu dùng để hiển thị chỉ đọc, `aliases` chứa các tên cùng định nghĩa được nhóm hiển thị; bản ghi gốc được giữ |
 | `POST /clarifications` | write + view + CSRF | JSON `ClarificationPush` | `201 {clarification}` |
 | `GET /clarifications/<clarification_id>` | read + view, chỉ của chính user | Không body | `200 {clarification}` |
 | `POST /clarifications/<clarification_id>/answer` | write + view + CSRF, chỉ của chính user | JSON `{state: "confirmed" \| "dismissed", answers?: AnswerChoice[≤10]}` | `200 {result: {clarification, entries}}` |

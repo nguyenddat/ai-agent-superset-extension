@@ -8,8 +8,9 @@ Menu **Quản trị dữ liệu** trên navbar Superset gom các mục quản tr
 | Metric | `?section=metrics` | `metric_management` | [Metric Management](text-to-bi-metric-management.md), [API](text-to-bi-metric-management-api.md) |
 | Thuật ngữ | `?section=glossary` | `glossary_management` | [Glossary Management](text-to-bi-glossary-management.md), [API](text-to-bi-glossary-management-api.md) |
 | Quy tắc | `?section=rules` | `expert_rule_management` | [Expert Rule Management](text-to-bi-expert-rule-management.md), [API](text-to-bi-expert-rule-management-api.md) |
+| Tri thức riêng | `?section=own-knowledge` | `own_knowledge` | [Own Knowledge](text-to-bi-own-knowledge.md) |
 
-Cả bốn mục cần quyền xem Text to BI (`can_view`, `canOpenSection` trong `features/workspace/workspace-layout.tsx`). Mục Tri thức riêng ([Own Knowledge](text-to-bi-own-knowledge.md)) thuộc menu **AI Agent**, chỉ Admin mở được; nó tạo bản ghi trong ba module trên khi promote.
+Cả bốn mục cần quyền xem Text to BI (`can_view`, `canOpenSection` trong `features/workspace/workspace-layout.tsx`). Mục Tri thức riêng ([Own Knowledge](text-to-bi-own-knowledge.md)) chỉ Admin mở được; nó tạo bản ghi trong ba module trên khi promote.
 
 ## Quy tắc chung của ba module
 

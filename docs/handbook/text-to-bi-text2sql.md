@@ -11,6 +11,11 @@ Module `text2sql` trả lời câu hỏi bằng ngôn ngữ tự nhiên trên d�
 
 ## Luồng một lượt chat
 
+Đã triển khai với profile Anthropic: bước viết lại/tách câu hỏi (`rewrite`) và phân loại ý định
+(`intent_classify`) gửi `thinking={"type": "disabled"}` cùng `output_config.effort="low"` để giảm độ trễ.
+Cấu hình chỉ gắn vào từng lần gọi tiền xử lý; tool agent truy vấn và bước tạo/tổng hợp câu trả lời vẫn dùng
+adaptive thinking mặc định của Haiku 5.5. Profile OpenRouter giữ cấu hình hiện có.
+
 1. Route kiểm tra body (`ChatIn`) và database: database phải tồn tại, là PostgreSQL, có ít nhất một dataset, và người dùng có quyền query (`require_query`: role Text to BI Query hoặc Admin, cộng quyền đọc dataset Superset) trên **mọi** dataset của database đó.
 2. `ChatService.prepare` lấy hội thoại của user (hoặc tạo mới), nhận `resume_id` nếu có, lấy 6 lượt gần nhất của hội thoại làm lịch sử, ghi lượt mới và commit. Vì API luôn biết user, `chat_history` trong body bị bỏ qua.
 3. `ChatService.execute` chạy đồ thị LangGraph trong `services/chat_graph.py`: `preprocess` (LLM viết lại câu hỏi, tách câu hỏi con và phụ thuộc, phân loại ý định, tìm metric/bảng/cột/thuật ngữ/quy tắc/tri thức riêng trong Qdrant cho từng câu hỏi con) → `dispatch` → `answer_question` cho các câu hỏi con sẵn sàng (chạy song song theo phụ thuộc) → `clarify` nếu có câu hỏi con đang chờ người dùng → `synthesize` khi có nhiều câu hỏi con.
@@ -21,7 +26,11 @@ Giá trị nhạy cảm (email, số điện thoại, CCCD, mã số thuế, tà
 
 ## Truy vấn qua Superset
 
+`query_metric` hỗ trợ hàm chuỗi `LEFT` trong biểu thức metric được duyệt, kể cả bên trong `CASE`; cây SQL vẫn phải qua danh sách nút được phép và kiểm tra cột của dataset.
+
 SQL của `query_metric` (dựng bởi `sql_builder.py`) và `run_sql` đều đi qua `services/superset_query.run_superset_read_only`. Adapter dùng lệnh SQL Lab nội bộ của Superset, `DatabaseDAO` và `security_manager.raise_for_access`; yêu cầu quyền query của Text to BI và `can_execute_sql_query` trên `SQLLab`; `sql_guard.validate_select` chỉ nhận đúng một câu `SELECT` (có thể kèm `WITH`, `UNION`) trên các bảng thuộc dataset người dùng đọc được, chặn hàm nguy hiểm và giới hạn số dòng (`TEXT2SQL_QUERY_MAX_ROWS`). Text2SQL không nâng quyền thay người dùng. SQL Lab có cấu hình Row Level Security riêng (`RLS_IN_SQLLAB`); quyền dataset và database không đồng nghĩa với RLS được áp dụng.
+
+Các thuật ngữ truy hồi được cung cấp cho AI và ID của chúng được lưu trong `rewrite.questions[].glossary_hits`; giao diện ghi rõ đó là ứng viên, không phải bằng chứng đã sử dụng. Với `run_sql`, AI khai báo thuật ngữ đã dùng trong `glossary_applied`; backend chỉ ghi nguồn khi ID hoặc tên khớp duy nhất một ứng viên đã truy hồi. Nếu AI nhầm đưa tên thuật ngữ vào `rules_applied`, backend nhận diện theo cùng điều kiện và ghi là thuật ngữ; quy tắc thực sự vẫn được ưu tiên. Dòng “AI khai báo dùng” là lời khai của model, cần đối chiếu SQL, không chứng minh độc lập rằng model áp dụng đúng định nghĩa.
 
 ## Luồng SSE `POST /text2sql/chat/stream`
 

@@ -160,9 +160,9 @@ not on `http://localhost:8089`, and `SUPERSET_ADMIN_USERNAME` / `SUPERSET_ADMIN_
 The page is `/text-to-bi/?section=<segment>` (`TextToBIView`, `modules/auth/routes/route_page.py`). The frontend adds
 three menus to Superset's navbar (`features/workspace/workspace-layout.tsx`, `src/index.tsx`):
 
-- "AI Agent": `chat` ("Hỏi dữ liệu"), `own-knowledge` ("Tri thức riêng").
+- "AI Agent": `chat` ("Hỏi dữ liệu").
 - "Mô hình dữ liệu": `dictionary` ("Từ điển"), `model` ("Mô hình"), `lineage` ("Dòng dữ liệu").
-- "Quản trị dữ liệu": the empty segment ("Tổng quan"), `metrics`, `glossary`, `rules`.
+- "Quản trị dữ liệu": the empty segment ("Tổng quan"), `metrics`, `glossary`, `rules`, `own-knowledge` ("Tri thức riêng").
 
 The APIs live under `/extensions/text-to-bi/superset-text-to-bi/<resource>`, with resources `auth`, `business-model`,
 `conversations`, `data-dictionary`, `data-lineage`, `expert-rules`, `glossary`, `metrics`, `own-knowledge` and

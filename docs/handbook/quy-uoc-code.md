@@ -97,7 +97,8 @@ datasets = {
   `src/components/ui/`.
 - Tailwind v4 không có preflight: class chỉ có hiệu lực bên trong `.tb-page`, popup phải portal vào gốc đó
   (`usePortalContainer`). CSS ngoài `.tb-page` chỉ dành cho menu navbar (`.tb-nav-*` trong `styles/globals.css`);
-  không viết CSS chạm vào phần tử của Superset.
+  không viết CSS chạm vào phần tử của Superset, ngoại trừ bố cục header được đánh dấu `.tb-nav-header`.
+  Header này giữ logo, menu và công cụ trên cùng hàng; menu cao 60 px và cuộn ngang khi thiếu chỗ.
 - Gọi API bằng `apiFetch` của `@/lib/api` (tự gắn cookie phiên và `X-CSRFToken`); đọc dữ liệu bằng hook SWR trong
   `features/<module>/api.ts`. Quyền hiển thị lấy từ `Access` (`/auth/me`), nhưng backend vẫn là nơi quyết định.
 - Văn bản giao diện bằng tiếng Việt có dấu.

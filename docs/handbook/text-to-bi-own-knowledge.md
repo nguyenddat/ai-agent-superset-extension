@@ -4,7 +4,11 @@
 
 ## Nguồn tạo entry
 
-Entry chỉ sinh ra qua API agent: `POST /own-knowledge/clarifications` tạo câu hỏi làm rõ kèm các đề xuất, rồi `POST /own-knowledge/clarifications/<id>/answer` với `state="confirmed"` ghi đáp án thành entry. Luồng chat Text2SQL hiện không gọi hai API này, và giao diện không có form tạo entry; một agent hoặc client bên ngoài phải gọi chúng bằng phiên Superset của chính người dùng. Entry gắn với user của phiên, request không chọn được chủ sở hữu.
+Entry có thể sinh ra qua API agent: `POST /own-knowledge/clarifications` tạo câu hỏi làm rõ kèm các đề xuất, rồi `POST /own-knowledge/clarifications/<id>/answer` với `state="confirmed"` ghi đáp án thành entry. Luồng chat cũng lưu câu trả lời khi AI xác định đây là định nghĩa nghiệp vụ dùng lại và chỉ rõ được dataset; câu hỏi phạm vi một lần không tạo entry. Một câu hỏi làm rõ tổng hợp nhiều câu chưa được tự lưu. Entry gắn với user của phiên, request không chọn được chủ sở hữu.
+
+Trang Hỏi dữ liệu có nút **Tri thức riêng** để người có quyền hỏi xem các entry của chính mình thuộc nguồn đang chọn và các dataset được phép đọc. Bảng hiển thị trạng thái xem xét và việc AI có thể sử dụng; đây là màn hình chỉ đọc. Trả lời định nghĩa phù hợp trong chat sẽ tạo hoặc cập nhật entry riêng.
+
+Danh sách của người hỏi nhóm hiển thị các tên cùng dataset, loại, trạng thái và hiệu lực nếu định nghĩa trùng sau chuẩn hóa, hoặc người dùng xác nhận trực tiếp tên tương đương với cùng ngưỡng số. Các bản ghi gốc vẫn độc lập; không suy diễn tên giống nhau là cùng nghĩa.
 
 ## Dữ liệu sở hữu
 
@@ -57,7 +61,7 @@ Route của user cần quyền xem Text to BI và quyền đọc dataset; route 
 
 ## Giao diện
 
-Mục **Tri thức riêng** trong menu **AI Agent** (`/text-to-bi/?section=own-knowledge&database=<id>`), chỉ hiện với Admin. Trang chọn database, đọc `GET /admin/entries` và giữ các entry thuộc dataset của database đó. Bốn ô thống kê: Chờ duyệt, Chờ duyệt có mâu thuẫn, Chờ duyệt có bản trùng, Người dùng đóng góp; bộ lọc trạng thái, loại, bảng và công tắc "Chỉ mục trùng hoặc mâu thuẫn". Frontend tự so sánh entry với metric, thuật ngữ, quy tắc trong cùng dataset và với entry của người dùng khác (backend chỉ chặn trùng tên trong entry của cùng một user). Khung chi tiết có Giữ riêng, Mở lại và Đưa vào kho; form đưa vào kho mở editor của module đích với nội dung của entry, có tùy chọn "Duyệt luôn để AI dùng ngay" (gọi API duyệt của module đích sau khi promote, cần quyền review). Tên người dùng lấy từ `GET /auth/role-assignments`. Thẻ **Tri thức riêng của người dùng** ở mục Tổng quan cũng chỉ hiện với Admin.
+Mục **Tri thức riêng** trong menu **Quản trị dữ liệu** (`/text-to-bi/?section=own-knowledge&database=<id>`), chỉ hiện với Admin. Trang chọn database, đọc `GET /admin/entries` và giữ các entry thuộc dataset của database đó. Bốn ô thống kê: Chờ duyệt, Chờ duyệt có mâu thuẫn, Chờ duyệt có bản trùng, Người dùng đóng góp; bộ lọc trạng thái, loại, bảng và công tắc "Chỉ mục trùng hoặc mâu thuẫn". Frontend tự so sánh entry với metric, thuật ngữ, quy tắc trong cùng dataset và với entry của người dùng khác (backend chỉ chặn trùng tên trong entry của cùng một user). Khung chi tiết có Giữ riêng, Mở lại và Đưa vào kho; form đưa vào kho mở editor của module đích với nội dung của entry, có tùy chọn "Duyệt luôn để AI dùng ngay" (gọi API duyệt của module đích sau khi promote, cần quyền review). Tên người dùng lấy từ `GET /auth/role-assignments`. Thẻ **Tri thức riêng của người dùng** ở mục Tổng quan cũng chỉ hiện với Admin.
 
 ## Hạn chế đã biết
 
